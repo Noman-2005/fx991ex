@@ -177,6 +177,16 @@ function Overlay({ o, onOpenDesmos }) {
 }
 
 export default function Display({ s, onOpenDesmos }) {
+  if (s.power === 'off') {
+    return <div className="lcd lcd-off" />;
+  }
+  if (s.power === 'off-logo') {
+    return (
+      <div className="lcd lcd-off">
+        <div className="casio-logo">CASIO</div>
+      </div>
+    );
+  }
   const o = s.overlay;
   const mw = o && o.type === 'menu' && o.id === 'main' ? menuWindow(o) : null;
 

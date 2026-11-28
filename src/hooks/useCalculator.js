@@ -24,6 +24,7 @@ const INITIAL = {
   vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, M: 0, x: 0, y: 0 },
   st: SETTINGS,
   overlay: null,
+  power: 'on',
 };
 
 // Modes that live entirely in menus and forms
@@ -166,11 +167,16 @@ function switchBase(p, base) {
 // ---------- main screen commands ----------
 function runMain(p, name) {
   switch (name) {
-    case 'ON':
+   case 'ON':
     case 'AC':
       return {
-        ...p, tokens: [], cur: 0, result: '', extra: [], error: '', fresh: false,
+        ...p, power: 'on', tokens: [], cur: 0, result: '', extra: [], error: '', fresh: false,
         raw: null, storing: false, hidx: -1, flip: false, engOn: false,
+      };
+    case 'OFF':
+      return {
+        ...p, power: 'off-logo', overlay: null, tokens: [], cur: 0, result: '', extra: [], error: '',
+        fresh: false, raw: null, storing: false, hidx: -1, flip: false, engOn: false,
       };
     case 'RESET':
       return { ...INITIAL };
@@ -385,6 +391,7 @@ function overlayPress(p, key, action) {
   const act = action && action.startsWith('act:') ? action.slice(4) : null;
 
   if (act === 'ON') return settle(runMain({ ...p, overlay: null }, 'ON'));
+  if (act === 'OFF') return runMain(p, 'OFF');
   if (act === 'MENU') return openMenu({ ...p, overlay: null }, 'main');
   if (act === 'SETUP') return openMenu(p, 'setup');
   if (act === 'QR' && o.type !== 'qr') {
@@ -502,8 +509,20 @@ export function useCalculator() {
     } catch {}
   }, [state.vars, state.ans, state.preAns]);
 
+  useEffect(() => {
+    if (state.power !== 'off-logo') return;
+    const timer = setTimeout(() => {
+      setState((p) => (p.power === 'off-logo' ? { ...p, power: 'off' } : p));
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [state.power]);
+
   const press = useCallback((key) => {
     setState((p) => {
+      if (p.power !== 'on') {
+        if (key.id === 'on') return runMain(p, 'ON');
+        return p;
+      }
       if (key.id === 'shift') return { ...p, shift: !p.shift, alpha: false };
       if (key.id === 'alpha') return { ...p, alpha: !p.alpha, shift: false };
       const layer = p.alpha ? 'al' : p.shift ? 's' : 'm';

@@ -51,7 +51,7 @@ export const PAD = [
   K('8', '8', 'ins:8', ['CONV', 'act:CONV'], null, 'num'),
   K('9', '9', 'ins:9', ['RESET', 'act:RESET'], null, 'num'),
   K('del', 'DEL', 'act:DEL', ['INS', 'act:INS'], ['UNDO', 'act:UNDO'], 'blue'),
-  K('ac', 'AC', 'act:AC', ['OFF', 'act:AC'], null, 'blue'),
+  K('ac', 'AC', 'act:AC', ['OFF', 'act:OFF'], null, 'blue'),
 
   K('4', '4', 'ins:4', null, null, 'num'),
   K('5', '5', 'ins:5', null, null, 'num'),
