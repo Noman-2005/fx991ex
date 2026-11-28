@@ -343,23 +343,57 @@ export function factorize(n) {
   return f.map(([p, c]) => (c > 1 ? `${p}^${c}` : `${p}`)).join('×');
 }
 
-// Newton-Raphson with numeric derivative
-export function newton(g, x0) {
-  let x = x0;
+// Newton-Raphson with numeric derivative & multi-seed fallback (ClassWiz style)
+function tryNewton(g, start) {
+  let x = start;
   for (let n = 0; n < 200; n++) {
-    const fx = g(x);
+    let fx;
+    try {
+      fx = g(x);
+    } catch {
+      return null;
+    }
+    if (!Number.isFinite(fx)) return null;
     if (Math.abs(fx) < 1e-13) return x;
+
     const h = 1e-6 * Math.max(1, Math.abs(x));
-    const d = (g(x + h) - g(x - h)) / (2 * h);
-    if (!d || !Number.isFinite(d)) break;
+    let fPlus, fMinus;
+    try {
+      fPlus = g(x + h);
+      fMinus = g(x - h);
+    } catch {
+      return null;
+    }
+    const d = (fPlus - fMinus) / (2 * h);
+    // If derivative is 0 at a stationary point (e.g. x=0 for x^2), nudge slightly
+    if (!d || !Number.isFinite(d)) {
+      x += h * 10;
+      continue;
+    }
     const nx = x - fx / d;
-    if (!Number.isFinite(nx)) break;
+    if (!Number.isFinite(nx)) return null;
     if (Math.abs(nx - x) < 1e-14 * Math.max(1, Math.abs(x))) {
       x = nx;
       break;
     }
     x = nx;
   }
-  if (Math.abs(g(x)) < 1e-8) return x;
+  try {
+    const finalVal = g(x);
+    if (Number.isFinite(finalVal) && Math.abs(finalVal) < 1e-8) {
+      return Math.abs(x) < 1e-14 ? 0 : x;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function newton(g, x0) {
+  const seeds = [x0, x0 + 1, x0 - 1, 1, -1, 0.5, -0.5, 2, -2, 10, -10];
+  for (const s of seeds) {
+    const root = tryNewton(g, s);
+    if (root !== null) return root;
+  }
   throw "Can't Solve";
 }

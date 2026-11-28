@@ -304,11 +304,12 @@ export function runForm(ov, s) {
         return evaluate(p.left, c) - evaluate(p.right, c);
       };
       const x = S.newton(g, val(ov.fields[0], s));
+      const diff = g(x);
       return {
         expr: [...p.left, '=', ...p.right],
         lines: [
           { l: 'x=', r: F(x) },
-          { l: 'L−R=', r: F(g(x)) },
+          { l: 'L−R=', r: F(Math.abs(diff) < 1e-12 ? 0 : diff) },
         ],
       };
     }

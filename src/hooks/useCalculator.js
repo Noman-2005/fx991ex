@@ -383,6 +383,18 @@ function overlayPress(p, key, action) {
   if (act === 'ON') return settle(runMain({ ...p, overlay: null }, 'ON'));
   if (act === 'MENU') return openMenu({ ...p, overlay: null }, 'main');
   if (act === 'SETUP') return openMenu(p, 'setup');
+  if (act === 'QR' && o.type !== 'qr') {
+    const srcTokens = o.expr || p.tokens;
+    const exprLatex = srcTokens.length ? toLatex(srcTokens) : (p.result || '0');
+    return {
+      ...p,
+      overlay: { type: 'qr', latex: exprLatex, result: p.result, parent: o },
+    };
+  }
+  if (o.type === 'qr') {
+    if (id === 'ac' || id === 'del' || id === 'eq') return back(p);
+    return p;
+  }
 
   if (o.type === 'menu') {
     const n = o.items.length;
