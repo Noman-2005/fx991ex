@@ -12,7 +12,7 @@ const KEYMAP = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
 };
 
-export default function Calculator() {
+export default function Calculator({ onOpenDesmos }) {
   const { state, press } = useCalculator();
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function Calculator() {
         <div className="solar" />
       </div>
 
-      <Display s={state} />
+     <Display s={state} onOpenDesmos={onOpenDesmos} />
 
       <div className="grid grid6 top">
         {TOP.map((k) => <Key key={k.id} k={k} onPress={press} />)}

@@ -61,7 +61,7 @@ function Main({ s }) {
   );
 }
 
-function QrScreen({ o }) {
+function QrScreen({ o, onOpenDesmos }) {
   const [src, setSrc] = useState('');
   const graphUrl = `${window.location.origin}${window.location.pathname}?desmos=${encodeURIComponent(o.latex)}`;
 
@@ -73,10 +73,17 @@ function QrScreen({ o }) {
     }).then(setSrc);
   }, [graphUrl]);
 
+  const handleClick = (e) => {
+    if (onOpenDesmos) {
+      e.preventDefault();
+      onOpenDesmos(o.latex);
+    }
+  };
+
   return (
     <div className="lcd-qr">
       {src && (
-        <a href={graphUrl} target="_blank" rel="noreferrer" title="Open in Desmos">
+        <a href={graphUrl} onClick={handleClick} title="Open in Desmos">
           <img src={src} alt="QR Code" className="qr-img" />
         </a>
       )}
@@ -88,8 +95,8 @@ function QrScreen({ o }) {
   );
 }
 
-function Overlay({ o }) {
-  if (o.type === 'qr') return <QrScreen o={o} />;
+function Overlay({ o, onOpenDesmos }) {
+  if (o.type === 'qr') return <QrScreen o={o} onOpenDesmos={onOpenDesmos} />;
   if (o.type === 'menu' && o.id === 'main') return <ModeMenu o={o} />;
   if (o.type === 'menu') {
     if (o.paged) {
@@ -169,7 +176,7 @@ function Overlay({ o }) {
   );
 }
 
-export default function Display({ s }) {
+export default function Display({ s, onOpenDesmos }) {
   const o = s.overlay;
   const mw = o && o.type === 'menu' && o.id === 'main' ? menuWindow(o) : null;
 
@@ -232,7 +239,7 @@ export default function Display({ s }) {
           <span className={`arr r${rightOn ? ' on' : ''}`} />
         </span>
       </div>
-      {s.overlay ? <Overlay o={s.overlay} /> : <Main s={s} />}
+      {s.overlay ? <Overlay o={s.overlay} onOpenDesmos={onOpenDesmos} /> : <Main s={s} />}
     </div>
   );
 }

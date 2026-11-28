@@ -12,9 +12,14 @@ export default function App() {
     setDesmosLatex(null);
   };
 
-  if (desmosLatex !== null) {
-    return <DesmosView latex={desmosLatex} onBack={closeDesmos} />;
-  }
-
-  return <Calculator />;
+ return (
+    <>
+      {desmosLatex !== null && (
+        <DesmosView latex={desmosLatex} onBack={closeDesmos} />
+      )}
+      <div style={{ display: desmosLatex !== null ? 'none' : 'contents' }}>
+        <Calculator onOpenDesmos={setDesmosLatex} />
+      </div>
+    </>
+  );
 }
