@@ -1,0 +1,140 @@
+:root {
+  --lcd: #c9d1bd;
+  --ink: #1a1f14;
+  --shift: #e0c34a;
+  --alpha: #e0558f;
+  --key: #2b2b2e;
+  --num: #e8e6df;
+  --blue: #1f4fc4;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #e9e9ec;
+  font-family: system-ui, sans-serif;
+}
+
+.calc {
+  width: min(390px, 100vw);
+  padding: 16px 16px 24px;
+  color: #fff;
+  border-radius: 28px 28px 44px 44px;
+  background: linear-gradient(#262629, #131314);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+.head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.brand { font-size: 26px; font-weight: 800; letter-spacing: 2px; }
+.model { font-size: 13px; font-weight: 600; margin-top: 4px; }
+.wiz { color: var(--alpha); font-size: 13px; letter-spacing: 3px; margin-top: 2px; }
+.solar { width: 150px; height: 44px; border-radius: 4px; background: #3a3426; border: 2px solid #111; }
+
+/* LCD */
+.lcd {
+  height: 158px;
+  padding: 4px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--lcd);
+  color: var(--ink);
+  border: 6px solid #0c0c0d;
+  border-radius: 8px;
+  font-family: 'Courier New', monospace;
+}
+.lcd-flags { display: flex; gap: 8px; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+.lcd-flags span { opacity: 0.15; }
+.lcd-flags .on { opacity: 1; }
+.lcd-title { font-size: 11px; font-weight: 700; border-bottom: 1px solid rgba(0, 0, 0, 0.35); margin-bottom: 2px; }
+
+.lcd-expr {
+  position: relative;
+  font-size: 20px;
+  min-height: 28px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lcd-expr::-webkit-scrollbar { display: none; }
+.cursor {
+  display: inline-block; width: 2px; height: 1em; background: currentColor;
+  vertical-align: -2px; animation: blink 1s steps(1) infinite;
+}
+.cursor.block { width: 0.6em; opacity: 0.6; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.lcd-result { margin-top: auto; text-align: right; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.lcd-result.err { font-size: 18px; color: #7a1010; }
+.lcd-result.small { font-size: 13px; margin-top: 0; }
+.lcd-extra { text-align: right; font-size: 13px; }
+
+.row {
+  font-size: 15px;
+  line-height: 22px;
+  padding: 0 4px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row.sel { background: var(--ink); color: var(--lcd); }
+
+/* Key grids */
+.grid { display: grid; margin-top: 14px; }
+.grid6 { grid-template-columns: repeat(6, 1fr); gap: 4px 8px; }
+.grid5 { grid-template-columns: repeat(5, 1fr); gap: 6px 10px; }
+.grid.top { margin-top: 18px; }
+
+.key-labels {
+  display: flex; justify-content: space-between; height: 13px; padding: 0 2px;
+  font-size: 9px; font-weight: 600; white-space: nowrap;
+}
+.sh { color: var(--shift); }
+.al { color: var(--alpha); }
+
+.key {
+  width: 100%;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--key);
+  color: #f2f2f2;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #000;
+}
+.key:active { transform: translateY(2px); box-shadow: none; }
+.grid5 .key { height: 42px; font-size: 20px; }
+.key.num { background: var(--num); color: #1d1d1d; }
+.key.blue { background: var(--blue); color: #fff; font-size: 18px; }
+.key.round {
+  width: 32px; height: 32px; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f4f4f4, #7d7d7d);
+}
+
+/* D-pad */
+.dpad {
+  position: relative;
+  place-self: center;
+  width: 108px; height: 72px;
+  border-radius: 50%;
+  border: 4px solid #1b1b1b;
+  background: radial-gradient(circle, #d4d4d4, #6a6a6a);
+}
+.dpad .d {
+  position: absolute;
+  width: 34px; height: 22px;
+  border: 0;
+  background: transparent;
+  color: #111;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dpad .d:active { color: #c00; }
+.dpad .up { top: 2px; left: calc(50% - 17px); }
+.dpad .down { bottom: 2px; left: calc(50% - 17px); }
+.dpad .left { left: 6px; top: calc(50% - 11px); }
+.dpad .right { right: 6px; top: calc(50% - 11px); }
