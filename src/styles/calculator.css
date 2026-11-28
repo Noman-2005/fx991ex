@@ -82,7 +82,8 @@ body {
 .lcd-expr {
   position: relative;
   font-size: 19px;
-  min-height: 30px;
+  min-height: 38px;
+  padding-top: 8px;
   flex-shrink: 0;
   white-space: nowrap;
   overflow-x: auto;
@@ -526,4 +527,61 @@ body {
   display: inline-block;
   width: 78px;
   letter-spacing: -0.5px;
+}
+
+/* x^ (superscript box) key icon */
+.pow-key {
+  display: inline-flex;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.pow-box {
+  display: inline-block;
+  width: 5.5px;
+  height: 5.5px;
+  border: 1.2px solid currentColor;
+  margin-left: 1.5px;
+  margin-top: -1.5px;
+  box-sizing: border-box;
+}
+
+/* Casio ClassWiz QR Code LCD Overlay */
+.lcd-qr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  padding: 4px 6px 2px 2px;
+}
+
+.lcd-qr .qr-img {
+  width: 112px;
+  height: 112px;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+
+.lcd-qr .qr-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.lcd-qr .qr-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.lcd-qr .qr-hint {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+  line-height: 1.3;
 }

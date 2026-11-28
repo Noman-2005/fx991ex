@@ -7,7 +7,7 @@ import { factorize } from '../engine/solvers';
 import { getMenu } from '../data/menus';
 import { CONV } from '../data/tables';
 import { VARKEY, BASEKEY } from '../data/keys';
-import { TPL, LINEAR, SLOT, CLOSE, isOpen, isStruct, matchEnd, verticalMove } from '../engine/tpl';
+import { TPL, LINEAR, SLOT, CLOSE, isOpen, isStruct, matchEnd, verticalMove, toLatex } from '../engine/tpl';
 
 const SETTINGS = {
   angle: 'DEG', io: 'Math', fmt: { t: 'norm', n: 1 }, frac: 'improper', cpx: 'rect', sep: false, tableG: false,
@@ -294,6 +294,13 @@ function runMain(p, name) {
       const i = p.tokens.indexOf('=');
       if (i < 0 || p.mode === 'base') return { ...p, error: SYN_ERR };
       return openForm(p, 'solve', { left: p.tokens.slice(0, i), right: p.tokens.slice(i + 1) });
+    }
+    case 'QR': {
+      const exprLatex = p.tokens.length ? toLatex(p.tokens) : (p.result || '0');
+      return {
+        ...p,
+        overlay: { type: 'qr', latex: exprLatex, result: p.result, parent: null },
+      };
     }
     case 'MENU': return openMenu(p, 'main');
     case 'SETUP': return openMenu(p, 'setup');

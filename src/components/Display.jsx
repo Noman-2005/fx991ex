@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import Expr, { ResultText } from './Expr';
 import ModeMenu, { menuWindow } from './ModeMenu';
 import { toText } from '../engine/tpl';
@@ -60,7 +61,35 @@ function Main({ s }) {
   );
 }
 
+function QrScreen({ o }) {
+  const [src, setSrc] = useState('');
+  const graphUrl = `${window.location.origin}${window.location.pathname}?desmos=${encodeURIComponent(o.latex)}`;
+
+  useEffect(() => {
+    QRCode.toDataURL(graphUrl, {
+      margin: 1,
+      width: 112,
+      color: { dark: '#1a1f14', light: '#c9d1bd' },
+    }).then(setSrc);
+  }, [graphUrl]);
+
+  return (
+    <div className="lcd-qr">
+      {src && (
+        <a href={graphUrl} target="_blank" rel="noreferrer" title="Open in Desmos">
+          <img src={src} alt="QR Code" className="qr-img" />
+        </a>
+      )}
+      <div className="qr-info">
+        <div className="qr-title">QR Code</div>
+        <div className="qr-hint">Scan or Click<br />for Desmos</div>
+      </div>
+    </div>
+  );
+}
+
 function Overlay({ o }) {
+  if (o.type === 'qr') return <QrScreen o={o} />;
   if (o.type === 'menu' && o.id === 'main') return <ModeMenu o={o} />;
   if (o.type === 'menu') {
     if (o.paged) {

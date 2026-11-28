@@ -196,3 +196,47 @@ export function parseTree(tokens) {
   }
   return top;
 }
+
+// Convert ClassWiz tokens into standard LaTeX for Desmos Graphing Calculator
+const LATEX_TOK = {
+  '×': '\\cdot ',
+  '÷': '/',
+  '−': '-',
+  'π': '\\pi ',
+  'sin(': '\\sin(',
+  'cos(': '\\cos(',
+  'tan(': '\\tan(',
+  'sin⁻¹(': '\\arcsin(',
+  'cos⁻¹(': '\\arccos(',
+  'tan⁻¹(': '\\arctan(',
+  'ln(': '\\ln(',
+  'log(': '\\log(',
+  '°': '\\cdot\\frac{\\pi}{180}',
+};
+
+export function toLatex(tokens) {
+  const renderNodes = (nodes) =>
+    nodes
+      .map((n) => {
+        if (n.kind === 'tok') return LATEX_TOK[n.t] ?? n.t;
+        const s = n.slots.map((sl) => renderNodes(sl.nodes));
+        switch (n.name) {
+          case '⟦frac': return `\\frac{${s[0] || '0'}}{${s[1] || '1'}}`;
+          case '⟦mix': return `${s[0] || '0'}\\frac{${s[1] || '0'}}{${s[2] || '1'}}`;
+          case '⟦sqrt': return `\\sqrt{${s[0] || ''}}`;
+          case '⟦cbrt': return `\\sqrt[3]{${s[0] || ''}}`;
+          case '⟦nroot': return `\\sqrt[${s[0] || '2'}]{${s[1] || ''}}`;
+          case '⟦sup': return `^{${s[0] || ''}}`;
+          case '⟦e10': return `\\cdot 10^{${s[0] || '0'}}`;
+          case '⟦logb': return `\\log_{${s[0] || '10'}}(${s[1] || ''})`;
+          case '⟦abs': return `\\left|${s[0] || ''}\\right|`;
+          case '⟦int': return `\\int_{${s[1] || '0'}}^{${s[2] || '1'}} ${s[0] || ''} \\, dx`;
+          case '⟦ddx': return `\\frac{d}{dx}\\left(${s[0] || ''}\\right)`;
+          case '⟦sum': return `\\sum_{x=${s[1] || '1'}}^{${s[2] || '10'}} ${s[0] || ''}`;
+          default: return s.join('');
+        }
+      })
+      .join('');
+
+  return renderNodes(parseTree(tokens)).trim();
+}

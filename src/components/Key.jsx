@@ -36,8 +36,16 @@ function renderLabel(txt) {
     return <span className="imag-i">i</span>;
   }
 
-  if (txt === 'icon:colon') {
+ if (txt === 'icon:colon') {
     return <span className="colon-lbl">:</span>;
+  }
+
+  if (txt === 'icon:pow') {
+    return (
+      <span className="pow-key">
+        x<span className="pow-box" />
+      </span>
+    );
   }
 
   if (txt === 'icon:frac') {

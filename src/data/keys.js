@@ -17,7 +17,7 @@ export const TOP = [
   { id: 'dpad', dpad: true },
   K('menu', 'MENU', 'act:MENU', ['SETUP', 'act:SETUP'], null, 'round'),
   K('on', 'ON', 'act:ON', null, null, 'round'),
-  K('optn', 'OPTN', 'act:OPTN', ['QR', 'act:NOP']),
+  K('optn', 'OPTN', 'act:OPTN', ['QR', 'act:QR']),
   K('calc', 'CALC', 'act:CALC', ['SOLVE', 'act:SOLVE'], ['=', 'ins:=']),
   K('int', '∫□', 'tpl:int', ['d/dx', 'tpl:ddx'], ['icon:colon', 'ins::']),
   K('x', 'x', 'ins:x', ['Σ', 'tpl:sum']),
@@ -27,7 +27,7 @@ export const SCI = [
   K('frac', 'icon:frac', 'tpl:frac', ['icon:mixed', 'tpl:mix']),
   K('sqrt', '√▫', 'tpl:sqrt', ['∛▫', 'tpl:cbrt']),
  K('sq', 'x²', 'tpl:sq', ['x³', 'tpl:cube'], ['base:DEC', null]),
-  K('pow', 'x▫', 'tpl:pow', ['▫√▫', 'tpl:nroot'], ['base:HEX', null]),
+  K('pow', 'icon:pow', 'tpl:pow', ['▫√▫', 'tpl:nroot'], ['base:HEX', null]),
   K('logb', 'logₐ▫', 'tpl:logb', ['10▫', 'tpl:ten'], ['base:BIN', null]),
   K('ln', 'ln', 'ins:ln(', ['e▫', 'tpl:ex'], ['base:OCT', null]),
 
