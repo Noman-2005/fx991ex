@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useCallback, useState } from 'react';
 import { evaluate, VARS, MATH_ERR, SYN_ERR } from '../engine/evaluate';
 import { evalBase, fmtBase } from '../engine/baseN';
@@ -8,7 +9,6 @@ import { getMenu } from '../data/menus';
 import { CONV } from '../data/tables';
 import { VARKEY, BASEKEY } from '../data/keys';
 import { TPL, LINEAR, SLOT, CLOSE, isOpen, isStruct, matchEnd, verticalMove, toLatex } from '../engine/tpl';
-import { useCallback, useEffect, useState } from 'react';
 
 const SETTINGS = {
   angle: 'DEG', io: 'Math', fmt: { t: 'norm', n: 1 }, frac: 'improper', cpx: 'rect', sep: false, tableG: false,
