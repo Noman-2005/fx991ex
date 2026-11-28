@@ -488,3 +488,42 @@ body {
   margin-right: 6px;
   transform: translateY(-1px);
 }
+
+/* Casio ClassWiz Full-Screen Error Layout (Math ERROR / Syntax ERROR) */
+.lcd-err-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  padding: 2px 2px 4px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  color: #161c18;
+}
+
+.lcd-err-screen .err-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  line-height: 1.15;
+}
+
+.lcd-err-screen .err-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lcd-err-screen .err-row {
+  display: flex;
+  align-items: center;
+}
+
+.lcd-err-screen .err-key {
+  display: inline-block;
+  width: 78px;
+  letter-spacing: -0.5px;
+}

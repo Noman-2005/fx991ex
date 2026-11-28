@@ -210,6 +210,9 @@ function runMain(p, name) {
     }
     case 'LEFT':
     case 'RIGHT': {
+      if (p.error) {
+        return { ...p, error: '', result: '', extra: [], raw: null, fresh: false, cur: p.tokens.length };
+      }
       if (p.fresh) {
         return { ...p, fresh: false, result: '', extra: [], raw: null, cur: name === 'LEFT' ? p.tokens.length : 0 };
       }

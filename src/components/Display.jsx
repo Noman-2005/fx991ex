@@ -27,13 +27,31 @@ function Main({ s }) {
     }
   }, [s.tokens, s.cur]);
 
+ if (s.error) {
+    return (
+      <div className="lcd-err-screen">
+        <div className="err-title">{s.error}</div>
+        <div className="err-opts">
+          <div className="err-row">
+            <span className="err-key">[AC]</span>
+            <span>:Cancel</span>
+          </div>
+          <div className="err-row">
+            <span className="err-key">[◄][►]</span>
+            <span>:Goto</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="lcd-expr" ref={box}>
         <Expr tokens={s.tokens} cur={s.cur} show={!s.fresh} ovr={s.ovr} curRef={cur} />
       </div>
-      <div className={s.error ? 'lcd-result err' : 'lcd-result'}>
-        {s.error || (s.result ? <ResultText text={s.result} /> : '\u00A0')}
+      <div className="lcd-result">
+        {s.result ? <ResultText text={s.result} /> : '\u00A0'}
       </div>
       {s.extra.map((e, i) => (
         <div key={i} className="lcd-extra">{e}</div>
