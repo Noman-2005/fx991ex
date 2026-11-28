@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useCallback, useState } from 'react';
 import { evaluate, VARS, MATH_ERR, SYN_ERR } from '../engine/evaluate';
 import { evalBase, fmtBase } from '../engine/baseN';
 import { fmtValue } from '../engine/format';
@@ -446,6 +445,10 @@ function overlayPress(p, key, action) {
       return runMain({ ...p, overlay: null, fresh: false }, act);
     }
     if (id === 'eq' || id === 'del') return back(p);
+    if (action && (action.startsWith('ins:') || action.startsWith('tpl:'))) {
+      const layer = p.alpha ? 'al' : p.shift ? 's' : 'm';
+      return mainPress({ ...p, overlay: null, tokens: [], cur: 0, result: '', fresh: false }, key, action, layer);
+    }
     return p;
   }
 
