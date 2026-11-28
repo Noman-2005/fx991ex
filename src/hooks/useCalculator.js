@@ -366,8 +366,12 @@ function submit(p) {
   try {
     const r = runForm(o, p);
     if (r.form) return openForm(p, r.form.id, r.form.p);
+    const nextVars = r.vars ? { ...p.vars, ...r.vars } : p.vars;
+    const nextAns = r.vars && typeof r.vars.x === 'number' ? r.vars.x : p.ans;
     return {
       ...p,
+      ans: nextAns,
+      vars: nextVars,
       overlay: { type: 'result', title: o.title, expr: r.expr, lines: r.lines, top: 0, parent: o },
     };
   } catch (e) {

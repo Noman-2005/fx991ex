@@ -3,17 +3,18 @@ export const roundSig = (n, d = 15) =>
 
 const minus = (s) => s.replace(/-/g, '−');
 
-// Continued-fraction approximation: returns [numerator, denominator] or null
-export function toFraction(x, maxDen = 9999) {
+// Continued-fraction approximation (ClassWiz 3-digit max denominator): returns [numerator, denominator] or null
+export function toFraction(x, maxDen = 999) {
   if (!Number.isFinite(x) || Number.isInteger(x)) return null;
   const ax = Math.abs(x);
+  if (ax > 1e6 || ax < 1e-6) return null;
   let h1 = 1, h0 = 0, k1 = 0, k0 = 1, b = ax;
   for (let n = 0; n < 30; n++) {
     const a = Math.floor(b);
     [h1, h0] = [a * h1 + h0, h1];
     [k1, k0] = [a * k1 + k0, k1];
     if (k1 > maxDen) return null;
-    if (Math.abs(ax - h1 / k1) <= 1e-11 * ax) return [x < 0 ? -h1 : h1, k1];
+    if (Math.abs(ax - h1 / k1) <= 1e-10 * ax) return [x < 0 ? -h1 : h1, k1];
     const fr = b - a;
     if (fr < 1e-15) break;
     b = 1 / fr;

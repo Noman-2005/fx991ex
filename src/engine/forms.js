@@ -307,6 +307,7 @@ export function runForm(ov, s) {
       const diff = g(x);
       return {
         expr: [...p.left, '=', ...p.right],
+        vars: { ...s.vars, x },
         lines: [
           { l: 'x=', r: F(x) },
           { l: 'L−R=', r: F(Math.abs(diff) < 1e-12 ? 0 : diff) },
