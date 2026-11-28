@@ -8,6 +8,7 @@ import { getMenu } from '../data/menus';
 import { CONV } from '../data/tables';
 import { VARKEY, BASEKEY } from '../data/keys';
 import { TPL, LINEAR, SLOT, CLOSE, isOpen, isStruct, matchEnd, verticalMove, toLatex } from '../engine/tpl';
+import { useCallback, useEffect, useState } from 'react';
 
 const SETTINGS = {
   angle: 'DEG', io: 'Math', fmt: { t: 'norm', n: 1 }, frac: 'improper', cpx: 'rect', sep: false, tableG: false,
@@ -469,8 +470,34 @@ function overlayPress(p, key, action) {
   return p;
 }
 
+const STORAGE_KEY = 'fx991ex_memory_v1';
+
+function loadInitialState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && saved.vars) {
+      return {
+        ...INITIAL,
+        vars: { ...INITIAL.vars, ...saved.vars },
+        ans: typeof saved.ans === 'number' ? saved.ans : 0,
+        preAns: typeof saved.preAns === 'number' ? saved.preAns : 0,
+      };
+    }
+  } catch {}
+  return INITIAL;
+}
+
 export function useCalculator() {
-  const [state, setState] = useState(INITIAL);
+  const [state, setState] = useState(loadInitialState);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ vars: state.vars, ans: state.ans, preAns: state.preAns })
+      );
+    } catch {}
+  }, [state.vars, state.ans, state.preAns]);
 
   const press = useCallback((key) => {
     setState((p) => {
