@@ -21,36 +21,72 @@ export function getMenu(id, mp, st) {
     case 'setup':
       return {
         title: 'SETUP',
+        paged: true,
         items: [
           { l: 'Input/Output', menu: 's_io' },
           { l: 'Angle Unit', menu: 's_angle' },
           { l: 'Number Format', menu: 's_fmt' },
+          { l: 'Engineer Symbol', menu: 's_engsym' },
+
           { l: 'Fraction Result', menu: 's_frac' },
           { l: 'Complex', menu: 's_cpx' },
-          { l: 'Digit Separator', menu: 's_sep' },
+          { l: 'Statistics', menu: 's_stat' },
+          { l: 'Spreadsheet', menu: 's_sheet' },
+
+          { l: 'Equation/Func', menu: 's_eqn' },
           { l: 'Table', menu: 's_table' },
+          { l: 'Decimal Mark', menu: 's_dec' },
+          { l: 'Digit Separator', menu: 's_sep' },
+
+          { l: 'MultiLine Font', menu: 's_font' },
+          { l: 'QR Code', menu: 's_qr' },
+          { l: 'Contrast', menu: 's_contrast' },
         ],
       };
     case 's_io':
-      return { title: 'Input/Output', items: [set('MathI/MathO', 'io', 'Math'), set('MathI/DecimalO', 'io', 'Dec')] };
+      return { title: 'Input/Output?', ask: true, items: [set('MathI/MathO', 'io', 'Math'), set('MathI/DecimalO', 'io', 'Dec')] };
     case 's_angle':
-      return { title: 'Angle Unit', items: [set('Degree', 'angle', 'DEG'), set('Radian', 'angle', 'RAD'), set('Gradian', 'angle', 'GRA')] };
+      return { title: 'Angle Unit?', ask: true, items: [set('Degree', 'angle', 'DEG'), set('Radian', 'angle', 'RAD'), set('Gradian', 'angle', 'GRA')] };
     case 's_fmt':
-      return { title: 'Number Format', items: [{ l: 'Fix', menu: 's_fix' }, { l: 'Sci', menu: 's_sci' }, { l: 'Norm', menu: 's_norm' }] };
+      return { title: 'Number Format?', ask: true, items: [{ l: 'Fix', menu: 's_fix' }, { l: 'Sci', menu: 's_sci' }, { l: 'Norm', menu: 's_norm' }] };
     case 's_fix':
-      return { title: 'Fix 0~9', items: Array.from({ length: 10 }, (_, n) => set(`Fix ${n}`, 'fmt', { t: 'fix', n })) };
+      return { title: 'Fix 0~9?', items: Array.from({ length: 10 }, (_, n) => set(`Fix ${n}`, 'fmt', { t: 'fix', n })) };
     case 's_sci':
-      return { title: 'Sci 1~10', items: Array.from({ length: 10 }, (_, i) => set(`Sci ${i + 1}`, 'fmt', { t: 'sci', n: i + 1 === 10 ? 0 : i + 1 })) };
+      return { title: 'Sci 1~10?', items: Array.from({ length: 10 }, (_, i) => set(`Sci ${i + 1}`, 'fmt', { t: 'sci', n: i + 1 === 10 ? 0 : i + 1 })) };
     case 's_norm':
-      return { title: 'Norm', items: [set('Norm 1', 'fmt', { t: 'norm', n: 1 }), set('Norm 2', 'fmt', { t: 'norm', n: 2 })] };
+      return { title: 'Norm?', ask: true, items: [set('Norm 1', 'fmt', { t: 'norm', n: 1 }), set('Norm 2', 'fmt', { t: 'norm', n: 2 })] };
+    case 's_engsym':
+      return { title: 'Engineer Symbol?', ask: true, items: [set('On', 'engSym', true), set('Off', 'engSym', false)] };
     case 's_frac':
-      return { title: 'Fraction Result', items: [set('d/c (improper)', 'frac', 'improper'), set('ab/c (mixed)', 'frac', 'mixed')] };
+      return { title: 'Fraction Result?', ask: true, items: [set('ab/c', 'frac', 'mixed'), set('d/c', 'frac', 'improper')] };
     case 's_cpx':
-      return { title: 'Complex', items: [set('a+bi', 'cpx', 'rect'), set('r∠θ', 'cpx', 'polar')] };
-    case 's_sep':
-      return { title: 'Digit Separator', items: [set('On', 'sep', true), set('Off', 'sep', false)] };
+      return { title: 'Complex?', ask: true, items: [set('a+bi', 'cpx', 'rect'), set('r∠θ', 'cpx', 'polar')] };
+    case 's_stat':
+      return { title: 'Statistics?', ask: true, items: [{ l: 'Frequency', menu: 's_statfreq' }] };
+    case 's_statfreq':
+      return { title: 'Frequency?', ask: true, items: [set('On', 'statFreq', true), set('Off', 'statFreq', false)] };
+    case 's_sheet':
+      return { title: 'Spreadsheet?', ask: true, items: [{ l: 'Auto Calc', menu: 's_sheetcalc' }, { l: 'Show Cell', menu: 's_sheetcell' }] };
+    case 's_sheetcalc':
+      return { title: 'Auto Calc?', ask: true, items: [set('On', 'autoCalc', true), set('Off', 'autoCalc', false)] };
+    case 's_sheetcell':
+      return { title: 'Show Cell?', ask: true, items: [set('Formula', 'showCell', 'formula'), set('Value', 'showCell', 'value')] };
+    case 's_eqn':
+      return { title: 'Equation/Func?', ask: true, items: [{ l: 'Complex Roots', menu: 's_eqncpx' }] };
+    case 's_eqncpx':
+      return { title: 'Complex Roots?', ask: true, items: [set('On', 'eqnCpx', true), set('Off', 'eqnCpx', false)] };
     case 's_table':
-      return { title: 'Table', items: [set('f(x)', 'tableG', false), set('f(x),g(x)', 'tableG', true)] };
+      return { title: 'Table?', ask: true, items: [set('f(x)', 'tableG', false), set('f(x),g(x)', 'tableG', true)] };
+    case 's_dec':
+      return { title: 'Decimal Mark?', ask: true, items: [set('Dot', 'decMark', '.'), set('Comma', 'decMark', ',')] };
+    case 's_sep':
+      return { title: 'Digit Separator?', ask: true, items: [set('On', 'sep', true), set('Off', 'sep', false)] };
+    case 's_font':
+      return { title: 'MultiLine Font?', ask: true, items: [set('Normal Font', 'font', 'normal'), set('Small Font', 'font', 'small')] };
+    case 's_qr':
+      return { title: 'QR Code?', ask: true, items: [set('Version 3', 'qr', 3), set('Version 11', 'qr', 11)] };
+    case 's_contrast':
+      return { title: 'Contrast?', ask: true, items: [set('Light', 'contrast', 'light'), set('Normal', 'contrast', 'normal'), set('Dark', 'contrast', 'dark')] };
 
     case 'optn':
       if (st.mode === 'base') {

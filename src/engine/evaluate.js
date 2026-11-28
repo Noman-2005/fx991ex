@@ -1,4 +1,5 @@
 import { roundSig } from './format';
+import { SLOT, CLOSE, isOpen } from './tpl';
 
 export const MATH_ERR = 'Math ERROR';
 export const SYN_ERR = 'Syntax ERROR';
@@ -178,6 +179,13 @@ export function evaluate(toks, ctx = {}) {
 
   const FN = complex ? CFN : RFN;
   const LAZY = new Set(['∫(', 'd/dx(', 'Σ(', '∏(']);
+  // Natural-display templates that evaluate their slots lazily
+  const TLAZY = { '⟦int': '∫(', '⟦ddx': 'd/dx(', '⟦sum': 'Σ(' };
+  // Templates that behave like an operand (implicit multiplication allowed before them)
+  const OPERAND_OPEN = new Set([
+    '⟦frac', '⟦mix', '⟦sqrt', '⟦cbrt', '⟦nroot', '⟦abs', '⟦logb', '⟦int', '⟦ddx', '⟦sum',
+  ]);
+  const re = (x) => (isC(x) ? x.re : x);
 
   let i = 0;
   const peek = () => toks[i];
@@ -204,25 +212,39 @@ export function evaluate(toks, ctx = {}) {
     (isDigit(t) ||
       t === '(' ||
       (t.endsWith('(') && (FN[t] || LAZY.has(t))) ||
+      OPERAND_OPEN.has(t) ||
       ['π', 'e', 'Ans', 'PreAns', 'i', 'Ran#'].includes(t) ||
       VARS.includes(t));
 
-  const lazy = (t) => {
+  const lazy = (tok, tpl = false) => {
     if (complex) throw SYN_ERR;
+    const t = tpl ? TLAZY[tok] : tok;
     const parts = [];
     let cur = [];
     let depth = 0;
     while (i < toks.length) {
       const c = next();
-      if (c.endsWith('(')) depth++;
-      else if (c === ')') {
-        if (depth === 0) break;
-        depth--;
-      }
-      if (c === ',' && depth === 0) {
-        parts.push(cur);
-        cur = [];
-        continue;
+      if (tpl) {
+        if (isOpen(c)) depth++;
+        else if (c === CLOSE) {
+          if (depth === 0) break;
+          depth--;
+        } else if (c === SLOT && depth === 0) {
+          parts.push(cur);
+          cur = [];
+          continue;
+        }
+      } else {
+        if (c.endsWith('(')) depth++;
+        else if (c === ')') {
+          if (depth === 0) break;
+          depth--;
+        }
+        if (c === ',' && depth === 0) {
+          parts.push(cur);
+          cur = [];
+          continue;
+        }
       }
       cur.push(c);
     }
@@ -238,13 +260,13 @@ export function evaluate(toks, ctx = {}) {
       const h = (b - a) / n;
       let s = f(a) + f(b);
       for (let j = 1; j < n; j++) s += f(a + j * h) * (j % 2 ? 4 : 2);
-      return (s * h) / 3;
+      return roundSig((s * h) / 3, 11);
     }
     if (t === 'd/dx(') {
       if (parts.length !== 2) throw SYN_ERR;
       const a = sub(parts[1]);
       const h = 1e-3;
-      return (8 * (f(a + h) - f(a - h)) - (f(a + 2 * h) - f(a - 2 * h))) / (12 * h);
+      return roundSig((8 * (f(a + h) - f(a - h)) - (f(a + 2 * h) - f(a - 2 * h))) / (12 * h), 11);
     }
     if (parts.length !== 3) throw SYN_ERR;
     const lo = sub(parts[1]);
@@ -253,6 +275,46 @@ export function evaluate(toks, ctx = {}) {
     let acc = t === 'Σ(' ? 0 : 1;
     for (let q = lo; q <= hi; q++) acc = t === 'Σ(' ? acc + f(q) : acc * f(q);
     return acc;
+  };
+
+  // Reads k slots of a template whose opening token was already consumed
+  const slots = (k) => {
+    const out = [];
+    for (let s = 0; s < k; s++) {
+      const t = peek();
+      if (t === undefined || t === SLOT || t === CLOSE) throw SYN_ERR; // empty box
+      out.push(expr());
+      if (s < k - 1) {
+        if (peek() !== SLOT) throw SYN_ERR;
+        next();
+      }
+    }
+    if (peek() === CLOSE) next();
+    else if (peek() !== undefined) throw SYN_ERR;
+    return out;
+  };
+  const need = (f) => {
+    if (!f) throw SYN_ERR;
+    return f;
+  };
+
+  const template = (t) => {
+    switch (t) {
+      case '⟦frac': {
+        const [a, b] = slots(2);
+        return A.div(a, b);
+      }
+      case '⟦mix': {
+        const [w, n, d] = slots(3);
+        return A.add(w, A.div(n, d));
+      }
+      case '⟦sqrt': return FN['√('](...slots(1));
+      case '⟦cbrt': return need(FN['∛('])(...slots(1));
+      case '⟦nroot': return need(FN['ˣ√('])(...slots(2));
+      case '⟦abs': return FN['Abs('](...slots(1));
+      case '⟦logb': return need(FN['logₐ('])(...slots(2));
+      default: throw SYN_ERR;
+    }
   };
 
   const primary = () => {
@@ -276,6 +338,8 @@ export function evaluate(toks, ctx = {}) {
       return v;
     }
     if (LAZY.has(t)) return lazy(t);
+    if (TLAZY[t]) return lazy(t, true);
+    if (isOpen(t)) return template(t);
     if (t.endsWith('(') && FN[t]) {
       const args = [expr()];
       while (peek() === ',') {
@@ -299,6 +363,10 @@ export function evaluate(toks, ctx = {}) {
       } else if (t === '%') {
         next();
         v = A.div(v, A.num(100));
+      } else if (t === '⟦e10') {
+        next();
+        const [e] = slots(1);
+        v = A.mul(v, A.num(10 ** re(e)));
       } else if (t === '×10^') {
         next();
         const neg = peek() === '−' || peek() === '-';
@@ -340,7 +408,12 @@ export function evaluate(toks, ctx = {}) {
   };
 
   const power = () => {
-    const b = postfix();
+    let b = postfix();
+    while (peek() === '⟦sup') {
+      next();
+      const [e] = slots(1);
+      b = A.pow(b, e);
+    }
     if (peek() === '^') {
       next();
       return A.pow(b, unary());

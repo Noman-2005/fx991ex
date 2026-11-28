@@ -7,6 +7,7 @@ import { factorize } from '../engine/solvers';
 import { getMenu } from '../data/menus';
 import { CONV } from '../data/tables';
 import { VARKEY, BASEKEY } from '../data/keys';
+import { TPL, LINEAR, SLOT, CLOSE, isOpen, isStruct, matchEnd, verticalMove } from '../engine/tpl';
 
 const SETTINGS = {
   angle: 'DEG', io: 'Math', fmt: { t: 'norm', n: 1 }, frac: 'improper', cpx: 'rect', sep: false, tableG: false,
@@ -17,6 +18,7 @@ const INITIAL = {
   tokens: [], cur: 0, result: '', extra: [], error: '',
   fresh: false, flip: false, engOn: false, raw: null, ovr: false,
   shift: false, alpha: false, storing: false,
+  undoStack: [],
   hist: [], hidx: -1,
   ans: 0, preAns: 0,
   vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, M: 0, x: 0, y: 0 },
@@ -31,7 +33,7 @@ const ROOT = {
   sheet: ['form', 'sheet'], table: ['form', 'table'],
 };
 
-const OPS = ['+', '−', '×', '÷', '^', 'nPr', 'nCr', '!', '%', 'and', 'or', 'xor', 'xnor'];
+const OPS = ['+', '−', '×', '÷', '^', '⟦sup', '⟦e10', 'nPr', 'nCr', '!', '%', 'and', 'or', 'xor', 'xnor'];
 const errText = (e) => (typeof e === 'string' ? e : SYN_ERR);
 
 // ---------- overlay helpers ----------
@@ -39,7 +41,7 @@ function openMenu(p, id, mp = {}, root = false) {
   const m = getMenu(id, mp, p);
   return {
     ...p,
-    overlay: { type: 'menu', id, mp, title: m.title, items: m.items, sel: 0, root, parent: root ? null : p.overlay },
+    overlay: { type: 'menu', id, mp, title: m.title, items: m.items, paged: !!m.paged, ask: !!m.ask, sel: 0, root, parent: root ? null : p.overlay },
   };
 }
 
@@ -74,7 +76,8 @@ function back(p) {
 }
 
 // ---------- editing ----------
-function insertTokens(p, toks) {
+// `at` = where the cursor lands inside the inserted tokens (default: after them)
+function insertTokens(p, toks, at = toks.length) {
   const o = p.overlay;
   if (o && o.type === 'form') {
     const fields = o.fields.map((f, i) => (i === o.sel ? { ...f, v: [...f.v, ...toks] } : f));
@@ -87,10 +90,27 @@ function insertTokens(p, toks) {
     cur = tokens.length;
     q = { ...q, fresh: false, result: '', extra: [], raw: null };
   }
-  const next = q.ovr && cur < tokens.length
+  const struct = toks.some(isStruct) || isStruct(tokens[cur]);
+  const next = q.ovr && cur < tokens.length && !struct
     ? [...tokens.slice(0, cur), ...toks, ...tokens.slice(cur + toks.length)]
     : [...tokens.slice(0, cur), ...toks, ...tokens.slice(cur)];
-  return { ...q, tokens: next, cur: cur + toks.length, hidx: -1 };
+  return { ...q, tokens: next, cur: cur + at, hidx: -1 };
+}
+
+// Inserts a natural-display template (empty boxes, cursor in the first one)
+function insertTemplate(p, name) {
+  if (p.mode === 'base') return p;
+  // A number typed before the fraction key becomes its numerator
+  if (name === 'frac' && !p.fresh) {
+    let j = p.cur;
+    while (j > 0 && /^[0-9.]$/.test(p.tokens[j - 1])) j--;
+    if (j < p.cur) {
+      const run = p.tokens.slice(j, p.cur);
+      const q = { ...p, tokens: [...p.tokens.slice(0, j), ...p.tokens.slice(p.cur)], cur: j };
+      return insertTokens(q, ['⟦frac', ...run, SLOT, CLOSE], run.length + 2);
+    }
+  }
+  return insertTokens(p, TPL[name].toks, TPL[name].at);
 }
 
 // ---------- computing ----------
@@ -156,14 +176,38 @@ function runMain(p, name) {
       return { ...INITIAL };
     case 'DEL': {
       if (p.cur === 0) return p;
-      return {
-        ...p,
-        tokens: [...p.tokens.slice(0, p.cur - 1), ...p.tokens.slice(p.cur)],
-        cur: p.cur - 1, fresh: false, result: p.fresh ? '' : p.result, extra: [], raw: null, error: '',
-      };
+      const clr = { fresh: false, result: p.fresh ? '' : p.result, extra: [], raw: null, error: '' };
+      const t = p.tokens[p.cur - 1];
+      // Delimiters are never deleted one by one: DEL steps into / over them
+      if (t === CLOSE || t === SLOT) return { ...p, cur: p.cur - 1, ...clr };
+      if (isOpen(t)) {
+        const end = matchEnd(p.tokens, p.cur - 1);
+        const body = p.tokens.slice(p.cur, end);
+        if (body.every((x) => x === SLOT)) {
+          // empty template: remove it whole
+          return { ...p, tokens: [...p.tokens.slice(0, p.cur - 1), ...p.tokens.slice(end + 1)], cur: p.cur - 1, ...clr };
+        }
+        return { ...p, cur: p.cur - 1, ...clr };
+      }
+      return { ...p, tokens: [...p.tokens.slice(0, p.cur - 1), ...p.tokens.slice(p.cur)], cur: p.cur - 1, ...clr };
     }
     case 'INS':
       return { ...p, ovr: !p.ovr };
+    case 'UNDO': {
+      if (!p.undoStack?.length) return p;
+      const prev = p.undoStack[p.undoStack.length - 1];
+      return {
+        ...p,
+        tokens: prev.tokens,
+        cur: prev.cur,
+        result: '',
+        extra: [],
+        error: '',
+        fresh: false,
+        raw: null,
+        undoStack: p.undoStack.slice(0, -1),
+      };
+    }
     case 'LEFT':
     case 'RIGHT': {
       if (p.fresh) {
@@ -173,12 +217,20 @@ function runMain(p, name) {
       return { ...p, cur };
     }
     case 'UP': {
+      if (!p.fresh) {
+        const v = verticalMove(p.tokens, p.cur, 'up');
+        if (v !== null) return { ...p, cur: v };
+      }
       if (!p.hist.length) return p;
       const i = p.hidx === -1 ? p.hist.length - 1 : Math.max(0, p.hidx - 1);
       const h = p.hist[i];
       return { ...p, hidx: i, tokens: h.tokens, cur: h.tokens.length, result: h.result, extra: [], fresh: false, raw: null, error: '' };
     }
     case 'DOWN': {
+      if (!p.fresh) {
+        const v = verticalMove(p.tokens, p.cur, 'down');
+        if (v !== null) return { ...p, cur: v };
+      }
       if (p.hidx === -1) return p;
       const i = p.hidx + 1;
       if (i >= p.hist.length) return { ...p, hidx: -1, tokens: [], cur: 0, result: '', extra: [], raw: null };
@@ -258,6 +310,7 @@ function mainPress(p, key, action, layer) {
   }
   if (p.mode === 'base' && layer === 'm' && BASEKEY[key.id]) return switchBase(p, BASEKEY[key.id]);
   if (!action) return p;
+  if (action.startsWith('tpl:')) return insertTemplate(p, action.slice(4));
   if (action.startsWith('ins:')) return insertTokens(p, action.slice(4).split('|'));
   return runMain(p, action.slice(4));
 }
@@ -303,7 +356,10 @@ function submit(p) {
   try {
     const r = runForm(o, p);
     if (r.form) return openForm(p, r.form.id, r.form.p);
-    return { ...p, overlay: { type: 'result', title: o.title, lines: r.lines, top: 0, parent: o } };
+    return {
+      ...p,
+      overlay: { type: 'result', title: o.title, expr: r.expr, lines: r.lines, top: 0, parent: o },
+    };
   } catch (e) {
     return { ...p, overlay: { ...o, error: errText(e) } };
   }
@@ -314,26 +370,55 @@ function overlayPress(p, key, action) {
   const id = key.id;
   const act = action && action.startsWith('act:') ? action.slice(4) : null;
 
+  if (act === 'ON') return settle(runMain({ ...p, overlay: null }, 'ON'));
   if (act === 'MENU') return openMenu({ ...p, overlay: null }, 'main');
   if (act === 'SETUP') return openMenu(p, 'setup');
 
   if (o.type === 'menu') {
     const n = o.items.length;
     if (!n) return back(p);
-    if (id === 'up') return { ...p, overlay: { ...o, sel: (o.sel - 1 + n) % n } };
-    if (id === 'down') return { ...p, overlay: { ...o, sel: (o.sel + 1) % n } };
-    if (id === 'eq') return chooseItem(p, o.items[o.sel]);
     if (id === 'ac' || id === 'del') return back(p);
+    const grid = o.id === 'main';
+    const page = Math.floor(o.sel / 4);
+    const totalPages = Math.ceil(n / 4);
+    const go = (d) => ({ ...p, overlay: { ...o, sel: (o.sel + d + n) % n } });
+    if (!o.ask) {
+      if (o.paged) {
+        if (id === 'up') {
+          const prevPage = (page - 1 + totalPages) % totalPages;
+          return { ...p, overlay: { ...o, sel: prevPage * 4 } };
+        }
+        if (id === 'down') {
+          const nextPage = (page + 1) % totalPages;
+          return { ...p, overlay: { ...o, sel: nextPage * 4 } };
+        }
+        if (id === 'left') return go(-1);
+        if (id === 'right') return go(1);
+      } else {
+        if (id === 'up') return go(grid ? -4 : -1);
+        if (id === 'down') return go(grid ? 4 : 1);
+        if (grid && id === 'left') return go(-1);
+        if (grid && id === 'right') return go(1);
+      }
+      if (id === 'eq') return chooseItem(p, o.items[o.sel]);
+    }
     let idx;
-    if (/^[1-9]$/.test(id)) idx = Number(id) - 1;
-    else if (o.id === 'main') idx = { neg: 9, dms: 10, inv: 11 }[id];
+    if (/^[1-9]$/.test(id)) {
+      idx = o.paged ? (Number(id) <= 4 ? page * 4 + (Number(id) - 1) : undefined) : Number(id) - 1;
+    } else if (o.id === 'main') {
+      idx = { neg: 9, dms: 10, inv: 11 }[id];
+    }
     return idx !== undefined && idx < n ? chooseItem(p, o.items[idx]) : p;
   }
 
   if (o.type === 'result') {
     if (id === 'up') return { ...p, overlay: { ...o, top: Math.max(0, o.top - 1) } };
     if (id === 'down') return { ...p, overlay: { ...o, top: Math.min(Math.max(0, o.lines.length - 4), o.top + 1) } };
-    if (id === 'ac' || id === 'eq' || id === 'del') return back(p);
+    if (id === 'ac') return settle(runMain({ ...p, overlay: null }, 'AC'));
+    if (o.expr && (id === 'left' || id === 'right' || id === 'del')) {
+      return runMain({ ...p, overlay: null, fresh: false }, act);
+    }
+    if (id === 'eq' || id === 'del') return back(p);
     return p;
   }
 
@@ -353,6 +438,7 @@ function overlayPress(p, key, action) {
   }
   if (act === 'OPTN') return openMenu(p, 'optn');
   if (act === 'CONST') return openMenu(p, 'const');
+  if (action && action.startsWith('tpl:')) return insertTokens(p, LINEAR[action.slice(4)] || []);
   if (action && action.startsWith('ins:')) return insertTokens(p, action.slice(4).split('|'));
   return p;
 }
@@ -368,7 +454,11 @@ export function useCalculator() {
       const action = layer === 'al' ? key.al?.[1] : layer === 's' ? key.s?.[1] : key.m;
       const base = { ...p, shift: false, alpha: false };
       if (base.overlay) return overlayPress(base, key, action);
-      return mainPress(base, key, action, layer);
+      const next = mainPress(base, key, action, layer);
+      if (action !== 'act:UNDO' && next.tokens !== p.tokens) {
+        return { ...next, undoStack: [...(p.undoStack || []), { tokens: p.tokens, cur: p.cur }].slice(-20) };
+      }
+      return next;
     });
   }, []);
 

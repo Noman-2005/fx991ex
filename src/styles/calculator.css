@@ -34,7 +34,7 @@ body {
 
 /* LCD */
 .lcd {
-  height: 158px;
+  height: 170px;
   padding: 4px 10px 6px;
   display: flex;
   flex-direction: column;
@@ -45,17 +45,48 @@ body {
   border-radius: 8px;
   font-family: 'Courier New', monospace;
 }
-.lcd-flags { display: flex; gap: 8px; font-size: 9px; font-weight: 700; flex-shrink: 0; }
-.lcd-flags span { opacity: 0.15; }
-.lcd-flags .on { opacity: 1; }
+.lcd-flags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
+  letter-spacing: -0.2px;
+}
+.lcd-flags .arrows {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  opacity: 1;
+}
+.lcd-flags span { opacity: 0.14; }
+.lcd-flags span.on { opacity: 1; }
+
+/* Equal-sized perfectly aligned LCD navigation triangles */
+.lcd-flags .arr {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  opacity: 0.14;
+}
+.lcd-flags .arr.on { opacity: 1; }
+.lcd-flags .arr.l { border-width: 3px 4.5px 3px 0; border-color: transparent currentColor transparent transparent; }
+.lcd-flags .arr.r { border-width: 3px 0 3px 4.5px; border-color: transparent transparent transparent currentColor; }
+.lcd-flags .arr.u { border-width: 0 3px 4.5px 3px; border-color: transparent transparent currentColor transparent; }
+.lcd-flags .arr.d { border-width: 4.5px 3px 0 3px; border-color: currentColor transparent transparent transparent; }
 .lcd-title { font-size: 11px; font-weight: 700; border-bottom: 1px solid rgba(0, 0, 0, 0.35); margin-bottom: 2px; }
 
 .lcd-expr {
   position: relative;
-  font-size: 20px;
-  min-height: 28px;
+  font-size: 19px;
+  min-height: 30px;
+  flex-shrink: 0;
   white-space: nowrap;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 .lcd-expr::-webkit-scrollbar { display: none; }
@@ -66,7 +97,10 @@ body {
 .cursor.block { width: 0.6em; opacity: 0.6; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.lcd-result { margin-top: auto; text-align: right; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.lcd-result {
+  margin-top: auto; font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden;
+  display: flex; justify-content: flex-end; align-items: center; min-height: 32px;
+}
 .lcd-result.err { font-size: 18px; color: #7a1010; }
 .lcd-result.small { font-size: 13px; margin-top: 0; }
 .lcd-extra { text-align: right; font-size: 13px; }
@@ -115,26 +149,342 @@ body {
   background: radial-gradient(circle at 40% 35%, #f4f4f4, #7d7d7d);
 }
 
-/* D-pad */
+/* 3D Hardware-Accurate ClassWiz D-pad */
 .dpad {
   position: relative;
   place-self: center;
-  width: 108px; height: 72px;
-  border-radius: 50%;
-  border: 4px solid #1b1b1b;
-  background: radial-gradient(circle, #d4d4d4, #6a6a6a);
+  width: 116px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.dpad .d {
-  position: absolute;
-  width: 34px; height: 22px;
-  border: 0;
-  background: transparent;
-  color: #111;
-  font-size: 12px;
+
+.dpad-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.85));
+}
+
+.dpad-svg .d-btn {
   cursor: pointer;
+  transition: transform 0.06s ease, filter 0.06s ease;
 }
-.dpad .d:active { color: #c00; }
-.dpad .up { top: 2px; left: calc(50% - 17px); }
-.dpad .down { bottom: 2px; left: calc(50% - 17px); }
-.dpad .left { left: 6px; top: calc(50% - 11px); }
-.dpad .right { right: 6px; top: calc(50% - 11px); }
+
+.dpad-svg .d-btn:hover {
+  filter: brightness(1.06);
+}
+
+.dpad-svg .d-btn:active {
+  transform: translateY(1.2px);
+  filter: brightness(0.9);
+}
+
+/* ---------- Natural display (2D math) ---------- */
+.line, .slot, .t-mix, .t-root, .t-fn, .t-int, .t-sum, .t-ddx, .rad, .idx, .sigma, .lo, .lims, .sub, .sup {
+  display: inline-flex;
+  align-items: center;
+}
+.slot { min-height: 1em; }
+.sm { font-size: 0.62em; }
+.slot.sm { font-size: 0.62em; }
+
+/* empty input box */
+.box {
+  display: inline-block;
+  position: relative;
+  width: 0.58em;
+  height: 0.88em;
+  margin: 0 1px;
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  opacity: 0.85;
+  flex: none;
+}
+.box .cursor {
+  position: absolute;
+  left: 1px; top: 1px; bottom: 1px;
+  width: 3px; height: auto;
+  vertical-align: baseline;
+}
+.cursor { flex: none; }
+
+/* fraction: box over box */
+.t-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  margin: 0 2px;
+}
+.t-frac > .slot { justify-content: center; padding: 0 3px; }
+.t-frac > .num { border-bottom: 1.5px solid currentColor; padding-bottom: 1px; }
+.t-frac > .den { padding-top: 1px; }
+.t-frac.mini { font-size: 0.7em; margin: 0 1px; }
+.lcd-result .t-frac { font-size: 0.72em; }
+.t-mix { gap: 1px; }
+
+/* radicals */
+.t-root { margin: 0 1px; }
+.t-root .rs { font-size: 1.15em; line-height: 1; margin-right: -1px; }
+.t-root .rad { border-top: 1.5px solid currentColor; padding: 1px 2px 0; }
+.t-root .idx { font-size: 0.62em; align-self: flex-start; margin-right: -2px; }
+
+/* superscript / subscript */
+.sup { font-size: 0.7em; align-self: flex-start; margin-top: -0.25em; }
+.sub { font-size: 0.7em; align-self: flex-end; margin-bottom: -0.25em; }
+.lcd-result .sup { margin-top: -0.4em; }
+
+/* integral, sigma, derivative */
+.big { font-size: 1.9em; line-height: 1; font-weight: 400; }
+.t-int { gap: 1px; }
+.t-int .lims { flex-direction: column; justify-content: space-between; align-self: stretch; margin-left: -4px; }
+.t-int > .slot { margin: 0 2px; }
+.t-sum .sigma { flex-direction: column; text-align: center; margin-right: 1px; }
+.t-sum .big { font-size: 1.6em; }
+.t-sum .lo { gap: 1px; }
+.t-ddx .bar { font-size: 1.5em; font-weight: 300; margin: 0 1px; }
+.t-fn .bar { font-weight: 300; margin: 0 1px; }
+
+/* MODE menu: icon grid */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 46px;
+  margin-top: 6px;
+}
+.menu-grid .cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid var(--ink);
+  margin: 0 3px;
+}
+.menu-grid .cell::after {
+  content: '';
+  position: absolute;
+  right: -3px; bottom: 0;
+  width: 2px; height: 55%;
+  background: var(--ink);
+}
+.menu-grid .cell.sel { background: var(--ink); color: var(--lcd); }
+.menu-grid .cell.sel::after { background: var(--ink); }
+.mi { width: 34px; height: 24px; margin-right: 8px; }
+.menu-grid .num {
+  position: absolute;
+  right: 0; bottom: 0;
+  width: 13px; height: 13px;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 700;
+  background: var(--ink); color: var(--lcd);
+}
+.menu-grid .cell.sel .num { background: var(--lcd); color: var(--ink); }
+.menu-label { font-size: 17px; line-height: 22px; margin-top: 4px; white-space: nowrap; }
+
+/* Paged SETUP menu with scrollbar */
+.paged-menu {
+  display: flex;
+  flex: 1;
+  margin-top: 6px;
+  gap: 6px;
+}
+.paged-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+.paged-list .row {
+  font-size: 18px;
+  line-height: 26px;
+}
+.scrollbar {
+  position: relative;
+  width: 5px;
+  margin: 4px 0 8px;
+}
+.scrollbar .thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--ink);
+  border-radius: 1px;
+}
+
+/* ---------- Casio fx-991EX Natural Key Labels ---------- */
+
+/* A-F Hexadecimal Keys */
+.hex-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  line-height: 1;
+  min-width: 15px;
+  min-height: 12px;
+}
+
+.hex-ch {
+  color: var(--alpha);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1;
+}
+
+/* Corner Brackets */
+.hex-tl,
+.hex-br {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 7px;
+  border-color: #38b6ff;
+  border-style: solid;
+  pointer-events: none;
+  transform: translateY(-1px);
+}
+
+/* Left bracket */
+.hex-tl {
+  left: 0;
+  border-width: 1.3px 0 0 1.3px;
+}
+
+/* Right bracket */
+.hex-br {
+  right: 0;
+  border-width: 1.3px 1.3px 0 0;
+}
+
+/* ENG Top Label */
+.ang-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+
+/* ENG Angle Brackets */
+.ang-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 12px;
+  flex: none;
+}
+
+/* Purple Brackets */
+.ang-left,
+.ang-right {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-color: #a65ac7;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.ang-left {
+  left: 0;
+  border-width: 1.3px 0 0 1.3px;
+}
+
+.ang-right {
+  right: 0;
+  border-width: 1.3px 1.3px 0 0;
+}
+
+/* Angle Symbol */
+.ang-sym {
+  color: var(--shift);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Left Arrow */
+.ang-arr {
+  color: var(--shift);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Imaginary Unit */
+.imag-i {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 11px;
+  color: #c34b9b;
+  line-height: 1;
+}
+
+/* Fraction & Mixed Fraction Key Icons */
+.frac-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5px;
+}
+
+.frac-icon .fbar {
+  width: 11px;
+  height: 1.3px;
+  background: currentColor;
+}
+
+.frac-icon.sm .fbar {
+  width: 8px;
+  height: 1px;
+}
+
+.fbox {
+  width: 6.5px;
+  height: 5.5px;
+  box-sizing: border-box;
+}
+
+.frac-icon.sm .fbox {
+  width: 5px;
+  height: 4px;
+}
+
+.fbox.solid {
+  background: currentColor;
+}
+
+.fbox.hollow {
+  border: 1.2px solid currentColor;
+  background: transparent;
+}
+
+.mixed-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Base-N mode labels: DEC, HEX, BIN, OCT */
+.base-lbl {
+  color: #38b6ff;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* Bold, slightly inward-shifted colon (:) above integral key */
+.colon-lbl {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  margin-right: 6px;
+  transform: translateY(-1px);
+}

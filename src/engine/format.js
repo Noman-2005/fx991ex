@@ -116,7 +116,7 @@ export function numToks(n) {
   } else {
     const [m, e] = a.toExponential().split('e');
     const x = parseInt(e, 10);
-    t = [...m, '×10^', ...(x < 0 ? ['−'] : []), ...String(Math.abs(x))];
+    t = [...m, '⟦e10', ...(x < 0 ? ['−'] : []), ...String(Math.abs(x)), '⟧'];
   }
   return n < 0 ? ['−', ...t] : t;
 }

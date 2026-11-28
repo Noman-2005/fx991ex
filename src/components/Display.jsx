@@ -1,4 +1,7 @@
 import { useEffect, useRef } from 'react';
+import Expr, { ResultText } from './Expr';
+import ModeMenu, { menuWindow } from './ModeMenu';
+import { toText } from '../engine/tpl';
 
 const MODE_NAMES = {
   calculate: '', complex: 'CMPLX', base: 'BASE', matrix: 'MAT', vector: 'VCT', stat: 'STAT',
@@ -7,7 +10,7 @@ const MODE_NAMES = {
 
 const label = (i) => (i < 9 ? String(i + 1) : 'ABC'[i - 9]);
 const shown = (f) => {
-  const s = f.v.join('');
+  const s = toText(f.v);
   return s.length > 18 ? `…${s.slice(-17)}` : s;
 };
 
@@ -18,18 +21,20 @@ function Main({ s }) {
   // Keep the cursor visible in the long expression
   useEffect(() => {
     if (box.current && cur.current) {
-      box.current.scrollLeft = Math.max(0, cur.current.offsetLeft - box.current.clientWidth * 0.7);
+      const b = box.current;
+      const x = cur.current.getBoundingClientRect().left - b.getBoundingClientRect().left + b.scrollLeft;
+      b.scrollLeft = Math.max(0, x - b.clientWidth * 0.7);
     }
   }, [s.tokens, s.cur]);
 
   return (
     <>
       <div className="lcd-expr" ref={box}>
-        {s.tokens.slice(0, s.cur).join('')}
-        {!s.fresh && <i ref={cur} className={s.ovr ? 'cursor block' : 'cursor'} />}
-        {s.tokens.slice(s.cur).join('')}
+        <Expr tokens={s.tokens} cur={s.cur} show={!s.fresh} ovr={s.ovr} curRef={cur} />
       </div>
-      <div className={s.error ? 'lcd-result err' : 'lcd-result'}>{s.error || s.result || '\u00A0'}</div>
+      <div className={s.error ? 'lcd-result err' : 'lcd-result'}>
+        {s.error || (s.result ? <ResultText text={s.result} /> : '\u00A0')}
+      </div>
       {s.extra.map((e, i) => (
         <div key={i} className="lcd-extra">{e}</div>
       ))}
@@ -38,13 +43,35 @@ function Main({ s }) {
 }
 
 function Overlay({ o }) {
+  if (o.type === 'menu' && o.id === 'main') return <ModeMenu o={o} />;
   if (o.type === 'menu') {
-    const start = Math.max(0, Math.min(o.sel - 1, o.items.length - 4));
+    if (o.paged) {
+      const page = Math.floor(o.sel / 4);
+      const totalPages = Math.ceil(o.items.length / 4);
+      const start = page * 4;
+      const barH = 100 / totalPages;
+      const barTop = page * barH;
+      return (
+        <div className="paged-menu">
+          <div className="paged-list">
+            {o.items.slice(start, start + 4).map((it, k) => (
+              <div key={start + k} className={`row${start + k === o.sel ? ' sel' : ''}`}>
+                {k + 1}:{it.l}
+              </div>
+            ))}
+          </div>
+          <div className="scrollbar">
+            <div className="thumb" style={{ height: `${barH}%`, top: `${barTop}%` }} />
+          </div>
+        </div>
+      );
+    }
+   const start = Math.max(0, Math.min(o.sel - 1, o.items.length - 4));
     return (
       <>
         <div className="lcd-title">{o.title}</div>
         {o.items.slice(start, start + 4).map((it, k) => (
-          <div key={start + k} className={`row${start + k === o.sel ? ' sel' : ''}`}>
+          <div key={start + k} className={`row${!o.ask && start + k === o.sel ? ' sel' : ''}`}>
             {label(start + k)}:{it.l}
           </div>
         ))}
@@ -65,6 +92,23 @@ function Overlay({ o }) {
       </>
     );
   }
+ if (o.expr) {
+    return (
+      <>
+        <div className="lcd-expr">
+          <Expr tokens={o.expr} cur={0} show={false} ovr={false} />
+        </div>
+        <div style={{ marginTop: 'auto' }}>
+          {o.lines.map((l, i) => (
+            <div key={i} className="row" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '21px', lineHeight: '26px' }}>
+              <span>{l.l}</span>
+              <span><ResultText text={l.r} /></span>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <div className="lcd-title">
@@ -79,7 +123,42 @@ function Overlay({ o }) {
 }
 
 export default function Display({ s }) {
-  const angle = s.st.angle[0];
+  const o = s.overlay;
+  const mw = o && o.type === 'menu' && o.id === 'main' ? menuWindow(o) : null;
+
+  let leftOn = false;
+  let rightOn = false;
+  let upOn = false;
+  let downOn = false;
+
+  if (!o) {
+    leftOn = !s.fresh && s.cur > 0;
+    rightOn = !s.fresh && s.cur < s.tokens.length;
+    upOn = s.hist.length > 0 && (s.hidx === -1 || s.hidx > 0);
+    downOn = s.hidx !== -1 && s.hidx < s.hist.length - 1;
+  } else if (o.type === 'menu') {
+    if (mw) {
+      upOn = mw.up;
+      downOn = mw.down;
+      leftOn = o.sel > 0;
+      rightOn = o.sel < o.items.length - 1;
+    } else if (o.paged) {
+      const page = Math.floor(o.sel / 4);
+      const totalPages = Math.ceil(o.items.length / 4);
+      upOn = page > 0;
+      downOn = page < totalPages - 1;
+    } else if (!o.ask && o.items.length > 4) {
+      upOn = o.sel > 0;
+      downOn = o.sel < o.items.length - 1;
+    }
+  } else if (o.type === 'form') {
+    upOn = o.sel > 0;
+    downOn = o.sel < o.fields.length - 1;
+  } else if (o.type === 'result' && !o.expr) {
+    upOn = o.top > 0;
+    downOn = o.top + 4 < o.lines.length;
+  }
+
   return (
     <div className="lcd">
       <div className="lcd-flags">
@@ -87,9 +166,24 @@ export default function Display({ s }) {
         <span className={s.alpha ? 'on' : ''}>A</span>
         <span className={s.vars.M !== 0 ? 'on' : ''}>M</span>
         <span className={s.storing ? 'on' : ''}>STO</span>
-        <span className="on">{angle}</span>
-        <span className="on">{s.mode === 'base' ? s.base : MODE_NAMES[s.mode]}</span>
+        <span className={s.mode !== 'base' && s.st.angle === 'DEG' ? 'on' : ''}>D</span>
+        <span className={s.mode !== 'base' && s.st.angle === 'RAD' ? 'on' : ''}>R</span>
+        <span className={s.mode !== 'base' && s.st.angle === 'GRA' ? 'on' : ''}>G</span>
+        <span className={s.st.fmt.t === 'fix' ? 'on' : ''}>FIX</span>
+        <span className={s.st.fmt.t === 'sci' ? 'on' : ''}>SCI</span>
+        <span className={s.engOn ? 'on' : ''}>E</span>
+        <span className={s.mode === 'complex' ? 'on' : ''}>i</span>
+        <span className={s.mode === 'complex' && s.st.cpx === 'polar' ? 'on' : ''}>∠</span>
+        {(s.mode === 'base' || MODE_NAMES[s.mode]) && (
+          <span className="on">{s.mode === 'base' ? s.base : MODE_NAMES[s.mode]}</span>
+        )}
         <span className={s.ovr ? 'on' : ''}>OVR</span>
+        <span className="arrows">
+          <span className={`arr l${leftOn ? ' on' : ''}`} />
+          <span className={`arr u${upOn ? ' on' : ''}`} />
+          <span className={`arr d${downOn ? ' on' : ''}`} />
+          <span className={`arr r${rightOn ? ' on' : ''}`} />
+        </span>
       </div>
       {s.overlay ? <Overlay o={s.overlay} /> : <Main s={s} />}
     </div>

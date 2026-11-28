@@ -7,7 +7,7 @@ import Key from './Key';
 // Physical keyboard -> key id
 const KEYMAP = {
   '+': 'plus', '-': 'minus', '*': 'mul', '/': 'div', '.': 'dot',
-  '(': 'lp', ')': 'rp', '^': 'pow', Enter: 'eq', '=': 'eq',
+  '(': 'lp', ')': 'rp', '^': 'pow', x: 'x', Enter: 'eq', '=': 'eq',
   Backspace: 'del', Escape: 'ac',
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
 };
