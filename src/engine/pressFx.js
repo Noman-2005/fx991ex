@@ -1,7 +1,7 @@
 // Instant press feedback: adds a "pressed" class on pointerdown,
 // so the visual change does not wait for the CSS :active state.
 const SELECTOR = '.key, .d-btn, .ck';
-const MIN_HOLD = 70; // ms the pressed look stays, so very quick taps are still visible
+const MIN_HOLD = 30; // ms the pressed look stays, so very quick taps are still visible
 
 const active = new Map(); // pointerId -> { el, t }
 

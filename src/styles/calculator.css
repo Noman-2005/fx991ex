@@ -262,7 +262,7 @@ body,
     0 2px 0 var(--key-edge),
     0 4px 5px var(--key-drop),
     inset 0 1px 0 var(--key-gloss);
-  transition: transform 0.06s ease-out, box-shadow 0.06s ease-out, filter 0.06s ease-out;
+    transition: transform 0.04s ease-out, box-shadow 0.04s ease-out, filter 0.04s ease-out;
 }
 /* theme preview key: body color | key color, split diagonally */
 .ck.two { background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%); }
@@ -462,10 +462,10 @@ body,
     0 4px 8px var(--key-drop),
     inset 0 1px 0 var(--key-gloss),
     inset 0 -1px 0 var(--key-inner);
-    transition:
-    transform 0.08s ease-out,
-    box-shadow 0.08s ease-out,
-    filter 0.08s ease-out;
+      transition:
+    transform 0.04s ease-out,
+    box-shadow 0.04s ease-out,
+    filter 0.04s ease-out;
 }
 .grid5 .key { height: 42px; font-size: 20px; }
 .key.num {
@@ -535,9 +535,9 @@ body,
   transform-box: fill-box;
   transform-origin: center;
   /* opacity instead of an animated SVG filter: far cheaper to repaint */
-    transition:
-    transform 0.08s ease-out,
-    opacity 0.08s ease-out;
+     transition:
+    transform 0.04s ease-out,
+    opacity 0.04s ease-out;
 }
 @media (hover: hover) {
   .dpad-svg .d-btn:hover { filter: brightness(1.06); }
