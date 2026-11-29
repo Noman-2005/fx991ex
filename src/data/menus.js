@@ -5,7 +5,7 @@ const MODES = [
   ['Calculate', 'calculate'], ['Complex', 'complex'], ['Base-N', 'base'],
   ['Matrix', 'matrix'], ['Vector', 'vector'], ['Statistics', 'stat'],
   ['Distribution', 'dist'], ['Spreadsheet', 'sheet'], ['Table', 'table'],
-  ['Equation', 'eq'], ['Inequality', 'ineq'], ['Ratio', 'ratio'],
+   ['Equation/Func', 'eq'], ['Inequality', 'ineq'], ['Ratio', 'ratio'],
 ];
 
 const ins = (l, t = l) => ({ l, ins: t });
@@ -184,12 +184,28 @@ export function getMenu(id, mp, st) {
         title: 'Dimension',
         items: [2, 3].map((dim) => ({ l: `${dim}D`, form: 'vec', fp: { op: mp.op, dim } })),
       };
-    case 'eq':
-      return { title: 'Equation', items: [{ l: 'Simultaneous', menu: 'eqsim' }, { l: 'Polynomial', menu: 'eqpoly' }] };
+        case 'eq':
+      return {
+        title: '',
+        ask: true,
+        items: [{ l: 'Simul Equation', menu: 'eqsim' }, { l: 'Polynomial', menu: 'eqpoly' }],
+      };
     case 'eqsim':
-      return { title: 'Simultaneous', items: [2, 3, 4].map((n) => ({ l: `${n} unknowns`, form: 'sim', fp: { n } })) };
+      return {
+        title: '',
+        ask: true,
+        base: 2,
+                prompt: ['Simul Equation', 'Number of', '    Unknowns?', 'Select 2~4'],
+        items: [2, 3, 4].map((n) => ({ l: `${n} unknowns`, form: 'sim', fp: { n } })),
+      };
     case 'eqpoly':
-      return { title: 'Polynomial', items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, form: 'poly', fp: { n } })) };
+      return {
+        title: '',
+        ask: true,
+        base: 2,
+        prompt: ['Polynomial', 'Degree?', 'Select 2~4'],
+        items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, form: 'poly', fp: { n } })),
+      };
     case 'ineq':
       return { title: 'Inequality', items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, menu: 'ineqsg', mp: { n } })) };
     case 'ineqsg':

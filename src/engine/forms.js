@@ -2,8 +2,43 @@ import { evaluate, MATH_ERR, SYN_ERR } from './evaluate';
 import { fmtReal, fmtValue, numToks } from './format';
 import * as S from './solvers';
 
+// ম্যাট্রিক্সের rank বের করার হেল্পার (gaussian elimination)
+function matRank(rows) {
+  const A = rows.map((r) => r.slice());
+  const R = A.length;
+  const C = A[0].length;
+  const scale = Math.max(1, ...A.flat().map(Math.abs));
+  const eps = 1e-9 * scale;
+  let rank = 0;
+  for (let c = 0; c < C && rank < R; c++) {
+    let p = rank;
+    for (let i = rank + 1; i < R; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+    if (Math.abs(A[p][c]) < eps) continue;
+    [A[rank], A[p]] = [A[p], A[rank]];
+    for (let i = rank + 1; i < R; i++) {
+      const f = A[i][c] / A[rank][c];
+      for (let j = c; j < C; j++) A[i][j] -= f * A[rank][j];
+    }
+    rank++;
+  }
+  return rank;
+}
+
 const fld = (l, v = '') => ({ l, v: v === '' ? [] : [...String(v)] });
 const L5 = 'abcde';
+const POLYHEAD = { 2: 'ax²+bx+c', 3: 'ax³+bx²+cx+d', 4: 'ax⁴+bx³+cx²+dx+e' };
+const SUBS = ['₁', '₂', '₃', '₄'];
+
+// মূলের ক্রম: বাস্তব মূল আগে (বড় থেকে ছোট), তারপর জটিল জোড়া (ধনাত্মক কাল্পনিক অংশ আগে)
+const orderRoots = (rs) =>
+  [...rs].sort((x, y) => {
+    const rx = x.im === 0;
+    const ry = y.im === 0;
+    if (rx !== ry) return rx ? -1 : 1;
+    if (rx) return y.re - x.re;
+    const tol = 1e-9 * Math.max(1, Math.abs(x.re), Math.abs(y.re));
+    return Math.abs(x.re - y.re) > tol ? x.re - y.re : y.im - x.im;
+  });
 
 const ctxOf = (s, o = {}) => ({
   angle: s.st.angle, ans: s.ans, preAns: s.preAns, vars: s.vars, complex: false, ...o,
@@ -40,8 +75,12 @@ export function buildForm(id, p, s) {
       for (let r = 1; r <= p.n; r++) for (let j = 0; j <= p.n; j++) f.push(fld(`${L5[j]}${r}`));
       return { title: `${p.n} unknowns`, fields: f };
     }
-    case 'poly':
-      return { title: `Degree ${p.n}`, fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])) };
+        case 'poly':
+      return {
+        title: `Degree ${p.n}`,
+        head: POLYHEAD[p.n],
+        fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])),
+      };
     case 'ineq':
       return { title: `Degree ${p.n} ${p.op}0`, fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])) };
     case 'dist': {
@@ -126,20 +165,30 @@ export function runForm(ov, s) {
         M.push(a.slice(r * (p.n + 1), r * (p.n + 1) + p.n));
         b.push(a[r * (p.n + 1) + p.n]);
       }
-      return { lines: S.solveLinear(M, b).map((x, i) => `${'xyzt'[i]}=${F(x)}`) };
+               const rA = matRank(M);
+    const rAug = matRank(M.map((row, i) => [...row, b[i]]));
+    if (rA < M.length && rA === rAug) {
+      // singular কিন্তু সংগতিপূর্ণ → আসল ক্যালকুলেটরের মতো
+            return { steps: [{ head: '', l: '', v: 'Infinite Solution' }] };
+    }
+    return { steps: S.solveLinear(M, b).map((x, i) => ({ head: '', l: `${'xyzt'[i]}=`, v: F(x) })) };
     }
     case 'poly': {
       const co = v();
       if (co[0] === 0) throw MATH_ERR;
-      const lines = S.polyRoots(co).map(
-        (z, i) => `x${i + 1}=${z.im === 0 ? F(z.re) : fmtValue(z, { ...st, cpx: 'rect' })}`
-      );
+      const head = `${POLYHEAD[p.n]}=0`;
+          const steps = orderRoots(S.polyRoots(co)).map((z, i) => ({
+        head,
+        l: `X${SUBS[i]}=`,
+        v: fmtValue(z, st),
+      }));
       if (p.n === 2) {
         const xv = -co[1] / (2 * co[0]);
         const yv = co[0] * xv * xv + co[1] * xv + co[2];
-        lines.push(`${co[0] > 0 ? 'Min' : 'Max'}: x=${F(xv)}`, `y=${F(yv)}`);
+        const h2 = `${co[0] > 0 ? 'Min' : 'Max'} of y=${POLYHEAD[2]}`;
+        steps.push({ head: h2, l: 'x=', v: F(xv) }, { head: h2, l: 'y=', v: F(yv) });
       }
-      return { lines };
+      return { steps };
     }
     case 'ineq': {
       const co = v();

@@ -42,7 +42,11 @@ function openMenu(p, id, mp = {}, root = false) {
   const m = getMenu(id, mp, p);
   return {
     ...p,
-    overlay: { type: 'menu', id, mp, title: m.title, items: m.items, paged: !!m.paged, ask: !!m.ask, sel: 0, root, parent: root ? null : p.overlay },
+        overlay: {
+      type: 'menu', id, mp, title: m.title, items: m.items, paged: !!m.paged, ask: !!m.ask,
+      prompt: m.prompt || null, base: m.base ?? 1,
+      sel: 0, root, parent: root ? null : p.overlay,
+    },
   };
 }
 
@@ -50,7 +54,7 @@ function openForm(p, id, fp = {}, root = false) {
   const f = buildForm(id, fp, p);
   return {
     ...p,
-    overlay: { type: 'form', id, fp, title: f.title, fields: f.fields, sel: 0, error: '', root, parent: root ? null : p.overlay },
+        overlay: { type: 'form', id, fp, title: f.title, head: f.head || '', fields: f.fields, sel: 0, error: '', root, parent: root ? null : p.overlay },
   };
 }
 
@@ -378,7 +382,10 @@ function submit(p) {
       ...p,
       ans: nextAns,
       vars: nextVars,
-      overlay: { type: 'result', title: o.title, expr: r.expr, lines: r.lines, top: 0, parent: o },
+            overlay: {
+        type: 'result', title: o.title, expr: r.expr, lines: r.lines || [],
+        steps: r.steps || null, page: 0, top: 0, parent: o,
+      },
     };
   } catch (e) {
     return { ...p, overlay: { ...o, error: errText(e) } };
@@ -437,14 +444,24 @@ function overlayPress(p, key, action) {
     }
     let idx;
     if (/^[1-9]$/.test(id)) {
-      idx = o.paged ? (Number(id) <= 4 ? page * 4 + (Number(id) - 1) : undefined) : Number(id) - 1;
+           idx = o.paged ? (Number(id) <= 4 ? page * 4 + (Number(id) - 1) : undefined) : Number(id) - (o.base ?? 1);
     } else if (o.id === 'main') {
       idx = { neg: 9, dms: 10, inv: 11 }[id];
     }
-    return idx !== undefined && idx < n ? chooseItem(p, o.items[idx]) : p;
+        return idx !== undefined && idx >= 0 && idx < n ? chooseItem(p, o.items[idx]) : p;
   }
 
-  if (o.type === 'result') {
+    if (o.type === 'result') {
+        if (o.steps) {
+      const n = o.steps.length;
+      if (id === 'up') return { ...p, overlay: { ...o, page: Math.max(0, o.page - 1), end: false } };
+      if (id === 'down') return { ...p, overlay: { ...o, page: Math.min(n - 1, o.page + 1), end: false } };
+      if (id === 'left') return { ...p, overlay: { ...o, end: false } };
+      if (id === 'right') return { ...p, overlay: { ...o, end: true } };
+      if (id === 'eq') return o.page < n - 1 ? { ...p, overlay: { ...o, page: o.page + 1, end: false } } : back(p);
+      if (id === 'ac' || id === 'del') return back(p);
+      return p;
+    }
     if (id === 'up') return { ...p, overlay: { ...o, top: Math.max(0, o.top - 1) } };
     if (id === 'down') return { ...p, overlay: { ...o, top: Math.min(Math.max(0, o.lines.length - 4), o.top + 1) } };
     if (id === 'ac') return settle(runMain({ ...p, overlay: null }, 'AC'));

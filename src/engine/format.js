@@ -90,16 +90,36 @@ export function fmtReal(n, st, flip = false) {
   }
   return st.sep && !s.includes('×10^') && !s.includes('/') ? group(s) : s;
 }
-
+// r এর বর্গ পূর্ণসংখ্যা হলে (যেমন √5, 2√2) সেটা বর্গমূল আকারে দেয়, নাহলে null
+const surd = (r) => {
+  const n2 = r * r;
+  const n = Math.round(n2);
+  if (n < 2 || n > 9999 || Math.abs(n2 - n) > 1e-9 * n) return null;
+  let k = 1;
+  let m = n;
+  for (let d = 2; d * d <= m; d++) {
+    while (m % (d * d) === 0) {
+      m /= d * d;
+      k *= d;
+    }
+  }
+  if (m === 1) return null;
+  return `${k > 1 ? k : ''}√${m}`;
+};
 // Value may be a number or a complex { re, im }
 export function fmtValue(v, st, flip = false) {
   if (typeof v === 'number') return fmtReal(v, st, flip);
   const z = (x) => (Math.abs(x) < 1e-13 ? 0 : roundSig(x, 12));
   const re = z(v.re);
   const im = z(v.im);
-  if (st.cpx === 'polar') {
+    if (st.cpx === 'polar') {
     const k = st.angle === 'DEG' ? Math.PI / 180 : st.angle === 'GRA' ? Math.PI / 200 : 1;
-    return `${fmtReal(Math.hypot(re, im), st, flip)}∠${fmtReal(Math.atan2(im, re) / k, st, flip)}`;
+    const r = Math.hypot(re, im);
+    const useMath = (st.io === 'Math') !== flip;
+    const rText = (useMath ? surd(r) : null) ?? fmtReal(r, st, flip);
+    // কোণ সবসময় দশমিকে দেখানো হয় (ভগ্নাংশ নয়)
+    const aText = fmtReal(Math.atan2(im, re) / k, { ...st, io: 'Dec' });
+    return `${rText}∠${aText}`;
   }
   if (im === 0) return fmtReal(re, st, flip);
   const imS = Math.abs(im) === 1 ? '' : fmtReal(Math.abs(im), st, flip);

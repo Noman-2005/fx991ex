@@ -600,3 +600,72 @@ body {
   color: var(--ink);
   user-select: none;
 }
+/* ---------- Equation mode (fx-991EX style) ---------- */
+.row.big { font-size: 19px; line-height: 30px; }
+
+.poly-head {
+  font-size: 13px;
+  padding: 2px 2px 1px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+}
+.poly-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+  padding: 0 2px;
+  font-size: 15px;
+}
+.poly-term { display: inline-flex; align-items: center; white-space: pre; }
+.poly-cell {
+  display: inline-block;
+  min-width: 5.4ch;
+  max-width: 11ch;
+  padding: 1px 4px;
+  text-align: right;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.poly-cell.sel { background: var(--ink); color: var(--lcd); }
+
+.steps-head { font-size: 19px; line-height: 24px; min-height: 24px; padding: 6px 2px 0; }
+.steps-label { font-size: 19px; line-height: 24px; padding: 0 2px; }
+.step-val {
+  position: relative;
+  margin-top: auto;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.step-scroll {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 26px;
+  font-weight: 700;
+}
+.step-arr { position: absolute; bottom: 6px; font-size: 12px; }
+.step-arr.l { left: 0; }
+.step-arr.r { right: 0; }
+/* ---------- Simul Equation input ---------- */
+.sim-body {
+  display: flex;
+  align-items: center;
+  padding: 4px 2px 0;
+}
+.sim-brace {
+  display: inline-block;
+  width: 10px;
+  margin-right: 4px;
+  font-size: 22px;
+  font-weight: 300;
+  transform-origin: center;
+}
+.sim-rows { flex: 1; display: flex; flex-direction: column; row-gap: 8px; }
+.sim-row { display: flex; align-items: center; }
+.sim-row .poly-term { white-space: pre; }
+.sim-rhs { margin-left: auto; }
+.poly-cell.sim-cell { min-width: var(--cw); max-width: 10ch; }
+.steps-label.top { padding-top: 6px; }

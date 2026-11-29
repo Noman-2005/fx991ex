@@ -121,6 +121,20 @@ export default function Expr({ tokens, cur, show, ovr, curRef }) {
 
 // Results: stacked fractions and ×10ˣ with a real superscript
 export function ResultText({ text }) {
+  const rt = /^(−?)(\d*)√(\d+)(∠.*)?$/.exec(text);
+  if (rt) {
+    return (
+      <>
+        {rt[1]}
+        {rt[2]}
+        <span className="t-root">
+          <span className="rs">√</span>
+          <span className="rad">{rt[3]}</span>
+        </span>
+        {rt[4]}
+      </>
+    );
+  }
   const f = /^(−?)(?:(\d[\d,]*) )?([\d,]+)\/([\d,]+)$/.exec(text);
   if (f) {
     return (
