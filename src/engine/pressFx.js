@@ -1,18 +1,14 @@
-// Instant press feedback: adds a "pressed" class on pointerdown,
-// so the visual change does not wait for the CSS :active state.
+// The button stays pressed while the finger is down
+// and comes back the moment the finger is lifted.
 const SELECTOR = '.key, .d-btn, .ck';
-const MIN_HOLD = 30; // ms the pressed look stays, so very quick taps are still visible
 
-const active = new Map(); // pointerId -> { el, t }
+const active = new Map(); // pointerId -> pressed element
 
 function release(id) {
-  const item = active.get(id);
-  if (!item) return;
+  const el = active.get(id);
+  if (!el) return;
   active.delete(id);
-  const wait = Math.max(0, MIN_HOLD - (performance.now() - item.t));
-  const el = item.el;
-  if (wait === 0) el.classList.remove('pressed');
-  else setTimeout(() => el.classList.remove('pressed'), wait);
+  el.classList.remove('pressed');
 }
 
 if (typeof window !== 'undefined') {
@@ -23,7 +19,7 @@ if (typeof window !== 'undefined') {
       const el = e.target.closest && e.target.closest(SELECTOR);
       if (!el) return;
       el.classList.add('pressed');
-      active.set(e.pointerId, { el, t: performance.now() });
+      active.set(e.pointerId, el);
     },
     { passive: true, capture: true }
   );
