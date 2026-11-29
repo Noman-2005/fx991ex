@@ -126,7 +126,6 @@ body {
   place-items: center;
   background: var(--page);
   font-family: system-ui, sans-serif;
-  transition: background 0.4s ease;
 }
 
 /* No bluish tap flash on any platform */
@@ -1301,13 +1300,6 @@ body,
   border-radius: 10px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.4);
   pointer-events: none;
-}
-
-/* ---------- 15. Theme swap animation ---------- */
-.calc.theme-swap { animation: theme-swap 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes theme-swap {
-  0%   { transform: scale(0.985); filter: brightness(1.18); }
-  100% { transform: none; filter: none; }
 }
 
 /* ---------- 16. Easter egg (confetti + caption) ---------- */
