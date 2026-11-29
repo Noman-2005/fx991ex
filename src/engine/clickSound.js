@@ -1,11 +1,18 @@
-// Premium soft click sound — synthesized with Web Audio (no asset files)
+// Premium soft click sound (Web Audio) + light haptics
+const SOUND_KEY = 'fx991-sound';
+
 let ctx = null;
 let master = null;
 let noiseBuf = null;
 let enabled = true;
 
-export const setSoundEnabled = (v) => { enabled = !!v; };
+try { enabled = localStorage.getItem(SOUND_KEY) !== '0'; } catch {}
+
 export const isSoundEnabled = () => enabled;
+export const setSoundEnabled = (v) => {
+  enabled = !!v;
+  try { localStorage.setItem(SOUND_KEY, enabled ? '1' : '0'); } catch {}
+};
 
 function getCtx() {
   if (!ctx) {
@@ -16,7 +23,6 @@ function getCtx() {
     master.gain.value = 0.55;
     master.connect(ctx.destination);
 
-    // tiny pre-baked noise buffer for the "tick" layer
     const len = Math.floor(ctx.sampleRate * 0.03);
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -26,17 +32,26 @@ function getCtx() {
   return ctx;
 }
 
-// kind: 'key' (normal) | 'soft' (d-pad, slightly lower/quieter)
+// Light tap feel (Android browsers; iPhone does not support the Vibration API)
+function haptic(soft) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(soft ? 6 : 9);
+  } catch {}
+}
+
+// kind: 'key' (normal) | 'soft' (d-pad, theme, toggles)
 export function playClick(kind = 'key') {
   if (!enabled) return;
+  const soft = kind === 'soft';
+  haptic(soft);
+
   const c = getCtx();
   if (!c) return;
 
   const t = c.currentTime;
-  const soft = kind === 'soft';
-  const detune = 1 + (Math.random() - 0.5) * 0.06; // ±3% natural variation
+  const detune = 1 + (Math.random() - 0.5) * 0.06;
 
-  // 1) Body: short pitch-dropping sine "thump"
+  // Body: short pitch-dropping sine thump
   const osc = c.createOscillator();
   const og = c.createGain();
   osc.type = 'sine';
@@ -49,7 +64,7 @@ export function playClick(kind = 'key') {
   osc.start(t);
   osc.stop(t + 0.07);
 
-  // 2) Tick: high-passed noise burst for crisp texture
+  // Tick: high-passed noise burst
   const src = c.createBufferSource();
   src.buffer = noiseBuf;
   const hp = c.createBiquadFilter();
@@ -61,4 +76,14 @@ export function playClick(kind = 'key') {
   src.connect(hp).connect(ng).connect(master);
   src.start(t);
   src.stop(t + 0.03);
+}
+
+// Mobile browsers only allow audio after a completed tap: unlock on the first one
+if (typeof window !== 'undefined') {
+  const events = ['pointerup', 'touchend', 'click', 'keydown'];
+  const unlock = () => {
+    getCtx();
+    events.forEach((e) => window.removeEventListener(e, unlock));
+  };
+  events.forEach((e) => window.addEventListener(e, unlock, { passive: true }));
 }

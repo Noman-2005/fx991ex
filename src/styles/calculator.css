@@ -2,16 +2,121 @@
    Casio fx-991EX ClassWiz — calculator.css
    ===================================================================== */
 
-/* ---------- 1. Variables & base ---------- */
+/* ---------- 1. Variables & themes ---------- */
 :root {
   --lcd: #c9d1bd;
   --ink: #1a1f14;
+
+  /* ===== Classic Black (default) ===== */
+  --page: #e9e9ec;
+  --body-hi: #262629;
+  --body-lo: #131314;
+  --body-edge: rgba(255, 255, 255, 0.06);
+  --brush-a: 0.035;
+  --brush-b: 0.06;
+  --sheen: 0.05;
+  --brand: #ffffff;
+  --wiz: #e0558f;
   --shift: #e0c34a;
   --alpha: #e0558f;
-  --key: #2b2b2e;
-  --num: #e8e6df;
-  --blue: #1f4fc4;
+  --label-shadow: none;
+
+  --fn-hi: #3b3b40;  --fn-mid: #2b2b2e;  --fn-lo: #222225;  --fn-text: #f2f2f2;
+  --num-hi: #fcfbf7; --num-mid: #e8e6df; --num-lo: #d2d0c8; --num-text: #1d1d1d;
+  --acc-hi: #3d6ee3; --acc-mid: #1f4fc4; --acc-lo: #173a96; --acc-text: #ffffff;
+  --rnd-hi: #ffffff; --rnd-mid: #c9c9c9; --rnd-lo: #7a7a7a;
+
+  --key-edge: #000;
+  --key-drop: rgba(0, 0, 0, 0.45);
+  --key-gloss: rgba(255, 255, 255, 0.16);
+  --key-inner: rgba(0, 0, 0, 0.35);
+  --key-tshadow: none;
+  --acc-tshadow: none;
+
+  --dp-t1: #ffffff; --dp-t2: #dcdce0; --dp-t3: #a6a6ad; --dp-t4: #e8e8ec;
+  --dp-s1: #f4f4f6; --dp-s2: #b8b8c0; --dp-s3: #7c7c84;
+  --dp-house: #101012; --dp-house-edge: #2c2c30;
+  --dp-w1: #141416; --dp-w2: #1e1e21; --dp-w3: #09090a;
+
+  --bz-hi: #9a9aa3;
+  --bz-lo: #3a3a40;
+  --bz-rim: #08080a;
 }
+
+/* ===== Rose Pink ===== */
+:root[data-theme='rose'] {
+  --page: #f3e6e8;
+  --body-hi: #dcc4c8;
+  --body-lo: #bfa0a6;
+  --body-edge: rgba(110, 70, 80, 0.35);
+  --brush-a: 0.1;
+  --brush-b: 0.035;
+  --sheen: 0.18;
+  --brand: #fff9fa;
+  --wiz: #fff3f5;
+  --shift: #f3d54a;
+  --alpha: #9b1d49;
+  --label-shadow: 0 1px 0 rgba(60, 30, 40, 0.28);
+
+  --fn-hi: #e6d4d6;  --fn-mid: #d5bec1;  --fn-lo: #c0a6aa;  --fn-text: #fffafb;
+  --num-hi: #c8abb0; --num-mid: #b5959b; --num-lo: #a2838a; --num-text: #fffafb;
+  --acc-hi: #d8c6bb; --acc-mid: #c8b2a5; --acc-lo: #b29c8f; --acc-text: #4a3830;
+  --rnd-hi: #b99399; --rnd-mid: #a48089; --rnd-lo: #8d6a73;
+
+  --key-edge: #7a5b62;
+  --key-drop: rgba(80, 50, 58, 0.38);
+  --key-gloss: rgba(255, 255, 255, 0.55);
+  --key-inner: rgba(70, 40, 48, 0.22);
+  --key-tshadow: 0 1px 1px rgba(90, 55, 64, 0.55);
+  --acc-tshadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+
+  --dp-t1: #cdaab2; --dp-t2: #b3919a; --dp-t3: #9a7881; --dp-t4: #bf9ca5;
+  --dp-s1: #c7a4ad; --dp-s2: #a5838c; --dp-s3: #8b6a73;
+  --dp-house: #86666e; --dp-house-edge: #a8838c;
+  --dp-w1: #8a6b73; --dp-w2: #7a5d65; --dp-w3: #65484f;
+
+  --bz-hi: #ead6d9;
+  --bz-lo: #b99aa0;
+  --bz-rim: #7f6168;
+}
+
+/* ===== Slate Blue ===== */
+:root[data-theme='slate'] {
+  --page: #dde3ea;
+  --body-hi: #aab6c2;
+  --body-lo: #8c99a6;
+  --body-edge: rgba(60, 75, 95, 0.4);
+  --brush-a: 0.1;
+  --brush-b: 0.035;
+  --sheen: 0.16;
+  --brand: #fbfcfd;
+  --wiz: #f4f7fa;
+  --shift: #f2d64c;
+  --alpha: #a0224c;
+  --label-shadow: 0 1px 0 rgba(35, 48, 66, 0.3);
+
+  --fn-hi: #c7d0da;  --fn-mid: #b1bdc9;  --fn-lo: #9aa7b5;  --fn-text: #ffffff;
+  --num-hi: #97a3b4; --num-mid: #818c9c; --num-lo: #6e798a; --num-text: #ffffff;
+  --acc-hi: #d9c7ba; --acc-mid: #c9b4a6; --acc-lo: #b29d90; --acc-text: #3d2e27;
+  --rnd-hi: #9ba6b8; --rnd-mid: #818c9e; --rnd-lo: #6a7588;
+
+  --key-edge: #566174;
+  --key-drop: rgba(40, 52, 70, 0.4);
+  --key-gloss: rgba(255, 255, 255, 0.5);
+  --key-inner: rgba(30, 42, 60, 0.25);
+  --key-tshadow: 0 1px 1px rgba(40, 55, 78, 0.6);
+  --acc-tshadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+
+  --dp-t1: #aeb9ca; --dp-t2: #97a2b5; --dp-t3: #7e899d; --dp-t4: #a2adc0;
+  --dp-s1: #a7b2c4; --dp-s2: #8792a6; --dp-s3: #6e798d;
+  --dp-house: #66717f; --dp-house-edge: #8995a8;
+  --dp-w1: #707b8f; --dp-w2: #626d81; --dp-w3: #4f596c;
+
+  --bz-hi: #cdd6df;
+  --bz-lo: #8995a3;
+  --bz-rim: #5f6b79;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -19,8 +124,9 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #e9e9ec;
+  background: var(--page);
   font-family: system-ui, sans-serif;
+  transition: background 0.4s ease;
 }
 
 /* No bluish tap flash on any platform */
@@ -39,31 +145,49 @@ body,
   user-select: none;
 }
 
-/* ---------- 2. Calculator body ---------- */
+/* ---------- 2. Calculator body (brushed metal) ---------- */
 .calc {
+  position: relative;
   width: min(390px, 100vw);
   padding: 16px 16px 24px;
-  color: #fff;
+  color: var(--brand);
   border-radius: 28px 28px 44px 44px;
-  background: linear-gradient(#262629, #131314);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, var(--brush-a)) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, var(--brush-b)) 0 1px, transparent 1px 7px),
+    linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, var(--sheen)) 40%, transparent 62%),
+    linear-gradient(var(--body-hi), var(--body-lo));
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px var(--body-edge);
 }
 .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
 .brand { font-size: 26px; font-weight: 800; letter-spacing: 2px; }
 .model { font-size: 13px; font-weight: 600; margin-top: 4px; }
-.wiz { color: var(--alpha); font-size: 13px; letter-spacing: 3px; margin-top: 2px; }
-/* Premium solar panel: 4 cells, glass sheen, light-sweep, wakes up on key press */
+.wiz { color: var(--wiz); font-size: 13px; letter-spacing: 3px; margin-top: 2px; }
+
+/* Right column: decorative solar panel + key-style controls */
+.head-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 150px;
+  flex: none;
+}
+
+/* ---- Solar panel (decorative) ---- */
 .solar {
   position: relative;
-  width: 150px;
+  width: 100%;
   height: 44px;
-  border-radius: 6px;
   overflow: hidden;
+  border-radius: 6px;
   border: 1px solid #08080a;
   background:
-    /* glass top highlight */
     linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 45%),
-    /* vertical cell dividers (4 cells) */
     repeating-linear-gradient(
       90deg,
       transparent 0,
@@ -71,7 +195,6 @@ body,
       rgba(200, 212, 235, 0.3) calc(25% - 1px),
       rgba(200, 212, 235, 0.3) 25%
     ),
-    /* fine horizontal busbar texture */
     repeating-linear-gradient(
       0deg,
       transparent 0,
@@ -79,7 +202,6 @@ body,
       rgba(200, 212, 235, 0.07) 5px,
       rgba(200, 212, 235, 0.07) 6px
     ),
-    /* deep photovoltaic base */
     linear-gradient(135deg, #1a2744 0%, #0e1830 55%, #15213d 100%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -88,8 +210,6 @@ body,
     0 0 0 2px #17171a;
   transition: filter 0.25s ease;
 }
-
-/* Light sweep gliding across the glass */
 .solar::after {
   content: '';
   position: absolute;
@@ -97,12 +217,7 @@ body,
   bottom: -20%;
   left: 0;
   width: 30%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.3) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
   transform: translateX(-200%) skewX(-20deg);
   animation: solar-shine 6s ease-in-out infinite;
   pointer-events: none;
@@ -111,16 +226,104 @@ body,
   0%, 55% { transform: translateX(-200%) skewX(-20deg); }
   100%    { transform: translateX(500%) skewX(-20deg); }
 }
+.calc:has(.key:active) .solar { filter: brightness(1.3); }
 
-/* Panel "wakes up" while any key is pressed (neutral brightness, no blue glow) */
-.calc:has(.key:active) .solar {
-  filter: brightness(1.3);
+/* ---- Controls: calculator-key style with LED ---- */
+.ctl {
+  --led-off: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  padding: 0 2px;
+}
+:root[data-theme='rose'] .ctl  { --led-off: rgba(74, 44, 54, 0.26); }
+:root[data-theme='slate'] .ctl { --led-off: rgba(34, 48, 68, 0.28); }
+
+.ck-group { display: flex; gap: 8px; }
+
+.ck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 14px;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  box-shadow:
+    0 2px 0 var(--key-edge),
+    0 4px 5px var(--key-drop),
+    inset 0 1px 0 var(--key-gloss);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+/* theme preview key: body color | key color, split diagonally */
+.ck.two { background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%); }
+/* sound key: same face as a function key */
+.ck.snd {
+  background: linear-gradient(180deg, var(--fn-hi), var(--fn-lo));
+  color: var(--fn-text);
+  text-shadow: var(--key-tshadow);
+}
+.ck::before { content: ''; position: absolute; inset: -8px -3px -12px; } /* bigger tap area */
+
+/* LED under the key */
+.ck::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 2px;
+  margin-left: -5px;
+  border-radius: 1px;
+  background: var(--led-off);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.ck[aria-checked='true']::after {
+  background: #ffd36b;
+  box-shadow: 0 0 6px rgba(255, 205, 100, 0.95);
+}
+
+@media (hover: hover) {
+  .ck:hover { filter: brightness(1.1); }
+}
+.ck:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 0.5px 0 var(--key-edge),
+    0 1px 2px var(--key-drop),
+    inset 0 1px 0 var(--key-gloss);
+  transition-duration: 0.04s;
+}
+.ck:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 0 var(--key-edge); }
+
+/* speaker glyph: waves fade out and a slash draws in when muted */
+.ck svg { width: 12px; height: 12px; overflow: visible; }
+.ck .wv { transition: opacity 0.2s ease; }
+.ck .slash { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s ease; }
+.ck.snd[aria-checked='false'] { filter: brightness(0.85); }
+.ck.snd[aria-checked='false'] .wv { opacity: 0; }
+.ck.snd[aria-checked='false'] .slash { stroke-dashoffset: 0; }
+
+/* Screen-reader-only announcements */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .solar::after { animation: none; opacity: 0; }
+  .ck, .ck::after, .ck .wv, .ck .slash { transition: none; }
 }
-
 /* ---------- 3. LCD ---------- */
 .lcd {
   height: 170px;
@@ -233,8 +436,8 @@ body,
   display: flex; justify-content: space-between; height: 13px; padding: 0 2px;
   font-size: 9px; font-weight: 600; white-space: nowrap;
 }
-.sh { color: var(--shift); }
-.al { color: var(--alpha); }
+.sh { color: var(--shift); text-shadow: var(--label-shadow); }
+.al { color: var(--alpha); text-shadow: var(--label-shadow); }
 
 .key {
   position: relative;
@@ -242,18 +445,19 @@ body,
   height: 34px;
   border: 0;
   border-radius: 8px;
-  background: linear-gradient(180deg, #3b3b40 0%, var(--key) 55%, #222225 100%);
-  color: #f2f2f2;
+  background: linear-gradient(180deg, var(--fn-hi) 0%, var(--fn-mid) 55%, var(--fn-lo) 100%);
+  color: var(--fn-text);
+  text-shadow: var(--key-tshadow);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
   outline: none;
   box-shadow:
-    0 2px 0 #000,
-    0 4px 8px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    0 2px 0 var(--key-edge),
+    0 4px 8px var(--key-drop),
+    inset 0 1px 0 var(--key-gloss),
+    inset 0 -1px 0 var(--key-inner);
   transition:
     transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.12s ease,
@@ -261,20 +465,21 @@ body,
 }
 .grid5 .key { height: 42px; font-size: 20px; }
 .key.num {
-  background: linear-gradient(180deg, #fcfbf7 0%, var(--num) 60%, #d2d0c8 100%);
-  color: #1d1d1d;
+  background: linear-gradient(180deg, var(--num-hi) 0%, var(--num-mid) 60%, var(--num-lo) 100%);
+  color: var(--num-text);
 }
 .key.blue {
-  background: linear-gradient(180deg, #3d6ee3 0%, var(--blue) 60%, #173a96 100%);
-  color: #fff;
+  background: linear-gradient(180deg, var(--acc-hi) 0%, var(--acc-mid) 60%, var(--acc-lo) 100%);
+  color: var(--acc-text);
+  text-shadow: var(--acc-tshadow);
   font-size: 18px;
 }
 .key.round {
   width: 32px; height: 32px; margin: 0 auto; border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, #ffffff, #c9c9c9 45%, #7a7a7a);
+  background: radial-gradient(circle at 40% 30%, var(--rnd-hi), var(--rnd-mid) 45%, var(--rnd-lo));
   box-shadow:
-    0 2px 0 #000,
-    0 4px 8px rgba(0, 0, 0, 0.45),
+    0 2px 0 var(--key-edge),
+    0 4px 8px var(--key-drop),
     inset 0 1px 1px rgba(255, 255, 255, 0.7);
 }
 
@@ -287,7 +492,7 @@ body,
 .key:focus-visible {
   box-shadow:
     0 0 0 2px rgba(255, 255, 255, 0.55),
-    0 2px 0 #000;
+    0 2px 0 var(--key-edge);
 }
 
 /* Press feel: sink + slight shrink + soft inner shadow */
@@ -295,8 +500,8 @@ body,
   transform: translateY(2px) scale(0.965);
   filter: brightness(0.92);
   box-shadow:
-    0 0 0 #000,
-    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 var(--key-edge),
+    0 1px 2px var(--key-drop),
     inset 0 2px 4px rgba(0, 0, 0, 0.45);
   transition-duration: 0.04s;
 }
@@ -1046,4 +1251,109 @@ body,
   line-height: 1.25;
   font-weight: 600;
   padding-right: 2px;
+}
+/* ---------- 13. Themed D-pad ---------- */
+.dpad-svg #metalTop stop:nth-child(1) { stop-color: var(--dp-t1); }
+.dpad-svg #metalTop stop:nth-child(2) { stop-color: var(--dp-t2); }
+.dpad-svg #metalTop stop:nth-child(3) { stop-color: var(--dp-t3); }
+.dpad-svg #metalTop stop:nth-child(4) { stop-color: var(--dp-t4); }
+.dpad-svg #metalSide stop:nth-child(1) { stop-color: var(--dp-s1); }
+.dpad-svg #metalSide stop:nth-child(2) { stop-color: var(--dp-s2); }
+.dpad-svg #metalSide stop:nth-child(3) { stop-color: var(--dp-s3); }
+.dpad-svg #centerWell stop:nth-child(1) { stop-color: var(--dp-w1); }
+.dpad-svg #centerWell stop:nth-child(2) { stop-color: var(--dp-w2); }
+.dpad-svg #centerWell stop:nth-child(3) { stop-color: var(--dp-w3); }
+.dpad-svg > ellipse:first-of-type {
+  fill: var(--dp-house);
+  stroke: var(--dp-house-edge);
+}
+
+/* ---------- 14. Metallic LCD bezel ---------- */
+.lcd-bezel {
+  position: relative;
+  margin: 0 -6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    var(--bz-hi) 0%,
+    var(--bz-lo) 24%,
+    var(--bz-hi) 48%,
+    var(--bz-lo) 74%,
+    var(--bz-hi) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--bz-rim),
+    0 3px 7px rgba(0, 0, 0, 0.35);
+}
+/* thin recessed lip between the chrome and the LCD */
+.lcd-bezel::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ---------- 15. Theme swap animation ---------- */
+.calc.theme-swap { animation: theme-swap 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes theme-swap {
+  0%   { transform: scale(0.985); filter: brightness(1.18); }
+  100% { transform: none; filter: none; }
+}
+
+/* ---------- 16. Easter egg (confetti + caption) ---------- */
+.egg {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.egg i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: egg-burst 1.15s cubic-bezier(0.15, 0.7, 0.3, 1) var(--d) forwards;
+}
+.egg i.rd { border-radius: 50%; }
+@keyframes egg-burst {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.4); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+}
+.egg-cap {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font: 600 11px/1.5 system-ui, sans-serif;
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: rgba(20, 20, 22, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: egg-cap 2.2s ease forwards;
+}
+@keyframes egg-cap {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+  12%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calc.theme-swap { animation: none; }
+  .egg i { display: none; }
 }

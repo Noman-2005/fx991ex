@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useCalculator } from '../hooks/useCalculator';
 import { TOP, SCI, PAD, ALL } from '../data/keys';
+import { THEMES, loadTheme, applyTheme } from '../data/themes';
 import Display from './Display';
 import Key from './Key';
-import { playClick } from '../engine/clickSound';
+import EasterEgg, { findEgg } from './EasterEgg';
+import { playClick, setSoundEnabled, isSoundEnabled } from '../engine/clickSound';
 
 // Physical keyboard -> key id
 const KEYMAP = {
@@ -13,8 +15,60 @@ const KEYMAP = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
 };
 
+// Speaker: waves fade out and a slash draws in when muted (CSS-driven)
+const SpeakerIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" />
+    <path className="wv" d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8" />
+    <path className="wv" d="M18.6 5.6a9 9 0 0 1 0 12.8" />
+    <path className="slash" d="M4 4l16 16" pathLength="1" />
+  </svg>
+);
+
 export default function Calculator({ onOpenDesmos }) {
   const { state, press } = useCalculator();
+
+  const [themeId, setThemeId] = useState(loadTheme);
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [swap, setSwap] = useState(false);
+  const [note, setNote] = useState(''); // screen-reader announcement only
+  const [egg, setEgg] = useState(null);
+
+  // Apply theme before paint (no flash)
+  useLayoutEffect(() => {
+    applyTheme(themeId);
+  }, [themeId]);
+
+  const selectTheme = (id) => {
+    if (id === themeId) return;
+    setThemeId(id);
+    setSwap(true);
+    playClick('soft');
+    setNote(`${THEMES.find((t) => t.id === id)?.name || ''} theme`);
+  };
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+    setNote(next ? 'Sound on' : 'Sound off');
+    if (next) playClick('soft'); // confirmation tick when turning on
+  };
+
+  useEffect(() => {
+    if (!swap) return undefined;
+    const t = setTimeout(() => setSwap(false), 450);
+    return () => clearTimeout(t);
+  }, [swap]);
+
+  // Easter egg: fires right after a result is committed
+  useEffect(() => {
+    if (state.power !== 'on' || state.overlay || !state.fresh) return;
+    const hit = findEgg(state.raw);
+    setEgg(hit ? { ...hit, n: Date.now() } : null);
+  }, [state.hist]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const clearEgg = useCallback(() => setEgg(null), []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -44,17 +98,55 @@ export default function Calculator({ onOpenDesmos }) {
   }, [press, state.mode]);
 
   return (
-    <div className="calc">
+    <div className={`calc${swap ? ' theme-swap' : ''}`}>
       <div className="head">
         <div>
           <div className="brand">CASIO</div>
           <div className="model">fx-991EX</div>
           <div className="wiz">CLASSWIZ</div>
         </div>
-        <div className="solar" />
+
+        <div className="head-right">
+          <div className="solar" aria-hidden="true" />
+
+          <div className="ctl">
+            <div className="ck-group" role="radiogroup" aria-label="Calculator theme">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={t.id === themeId}
+                  aria-label={t.name}
+                  title={t.name}
+                  className="ck two"
+                  style={{ '--a': t.a, '--b': t.b }}
+                  onClick={() => selectTheme(t.id)}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundOn}
+              aria-label="Sound"
+              title={soundOn ? 'Sound on' : 'Sound off'}
+              className="ck snd"
+              onClick={toggleSound}
+            >
+              <SpeakerIcon />
+            </button>
+          </div>
+
+          <span className="sr-only" role="status" aria-live="polite">{note}</span>
+        </div>
       </div>
 
-     <Display s={state} onOpenDesmos={onOpenDesmos} />
+      <div className="lcd-bezel">
+        <Display s={state} onOpenDesmos={onOpenDesmos} />
+        {egg && <EasterEgg key={egg.n} egg={egg} onDone={clearEgg} />}
+      </div>
 
       <div className="grid grid6 top">
         {TOP.map((k) => <Key key={k.id} k={k} onPress={press} />)}
