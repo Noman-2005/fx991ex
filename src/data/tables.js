@@ -44,6 +44,13 @@ const lin = (a, b, f) => [
 
 export const CONV = [
   {
+    name: 'Temperature',
+    items: [
+      ['°F▶°C', (x) => ((x - 32) * 5) / 9],
+      ['°C▶°F', (x) => (x * 9) / 5 + 32],
+    ],
+  },
+  {
     name: 'Length',
     items: [
       ...lin('in', 'cm', 2.54), ...lin('ft', 'm', 0.3048), ...lin('yd', 'm', 0.9144),
@@ -64,11 +71,4 @@ export const CONV = [
   },
   { name: 'Energy', items: [...lin('kgf·m', 'J', 9.80665), ...lin('cal15', 'J', 4.1855)] },
   { name: 'Power', items: lin('hp', 'kW', 0.74569987158227) },
-  {
-    name: 'Temperature',
-    items: [
-      ['°F▶°C', (x) => ((x - 32) * 5) / 9],
-      ['°C▶°F', (x) => (x * 9) / 5 + 32],
-    ],
-  },
 ];

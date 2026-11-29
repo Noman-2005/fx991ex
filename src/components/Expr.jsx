@@ -148,11 +148,20 @@ export function ResultText({ text }) {
       </>
     );
   }
-  const e = /^(.*)×10\^(−?\d+)$/.exec(text);
-  if (e) {
+if (text.includes('×10^')) {
+    const parts = text.split(/(×10\^−?\d+)/g);
     return (
       <>
-        {e[1]}×10<span className="sup"><span className="slot sm">{e[2]}</span></span>
+        {parts.map((part, idx) => {
+          const m = /^×10\^(−?\d+)$/.exec(part);
+          if (!m) return part;
+          return (
+            <span key={idx} className="sci-exp">
+              <span className="sci-base">×10</span>
+              <span className="sci-pow">{m[1]}</span>
+            </span>
+          );
+        })}
       </>
     );
   }

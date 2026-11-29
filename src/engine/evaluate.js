@@ -1,5 +1,8 @@
 import { roundSig } from './format';
 import { SLOT, CLOSE, isOpen } from './tpl';
+import { CONV } from '../data/tables';
+
+const CONV_FN = Object.fromEntries(CONV.flatMap((c) => c.items));
 
 export const MATH_ERR = 'Math ERROR';
 export const SYN_ERR = 'Syntax ERROR';
@@ -398,10 +401,14 @@ export function evaluate(toks, ctx = {}) {
         if (complex) throw SYN_ERR;
         next();
         v /= k;
-      } else if (t === 'ᵍ') {
+     } else if (t === 'ᵍ') {
         if (complex) throw SYN_ERR;
         next();
         v = (v * (Math.PI / 200)) / k;
+      } else if (CONV_FN[t]) {
+        if (complex) throw SYN_ERR;
+        next();
+        v = chk(CONV_FN[t](v));
       } else break;
     }
     return v;

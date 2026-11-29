@@ -64,7 +64,7 @@ const eng = (n) => {
 // st: settings { io, fmt, frac, sep, eng }
 export function fmtReal(n, st, flip = false) {
   if (!Number.isFinite(n)) return 'Math ERROR';
-  if (Math.abs(n) < 1e-14) n = 0;
+  if (Object.is(n, -0)) n = 0;
   let s;
   const wantFrac = (st.io === 'Math') !== flip;
   const fr = wantFrac && !Number.isInteger(n) ? toFraction(n) : null;

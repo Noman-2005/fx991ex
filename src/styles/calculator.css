@@ -669,3 +669,312 @@ body {
 .sim-rhs { margin-left: auto; }
 .poly-cell.sim-cell { min-width: var(--cw); max-width: 10ch; }
 .steps-label.top { padding-top: 6px; }
+/* ---------- Matrix & Vector Grid UI (fx-991EX ClassWiz) ---------- */
+.mv-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+}
+.mv-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2px;
+}
+.mv-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mv-wrap {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+.mv-brk {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  transform: scaleY(1.35);
+}
+.mv-grid {
+  display: grid;
+  gap: 2px 6px;
+  flex: 1;
+  padding: 2px 4px;
+  align-items: center;
+}
+.mv-cell {
+  font-size: 12px;
+  text-align: right;
+  padding: 1px 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 1px;
+}
+.mv-cell.sel {
+  background: var(--ink);
+  color: var(--lcd);
+}
+/* ---------- Statistics & Distribution Table UI (fx-991EX ClassWiz) ---------- */
+.tbl-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 0;
+}
+.tbl-grid {
+  display: grid;
+  border-top: 1px solid rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  line-height: 18px;
+}
+.tbl-row-wrap {
+  display: contents;
+}
+.tbl-hdr {
+  text-align: center;
+  font-weight: 700;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.35);
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+}
+.tbl-idx {
+  text-align: right;
+  padding-right: 3px;
+  font-size: 11px;
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+}
+.tbl-cell {
+  text-align: right;
+  padding: 0 3px;
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 18px;
+}
+.tbl-cell.sel {
+  background: var(--ink);
+  color: var(--lcd);
+}
+.lcd-result.small-bot {
+  font-size: 18px;
+  min-height: 22px;
+}
+.stat-res-grid {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 2px;
+  gap: 1px;
+}
+.stat-res-row {
+  display: flex;
+  font-size: 13px;
+  line-height: 18px;
+}
+.stat-rk {
+  width: 68px;
+  font-weight: 600;
+}
+.stat-rv {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dist-split {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+.dist-side {
+  width: 64px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding-top: 2px;
+}
+/* ---------- Authentic fx-991EX ClassWiz High-Res LCD Polish ---------- */
+.lcd {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+  text-shadow: 0.4px 0.4px 0 rgba(26, 31, 20, 0.16);
+  image-rendering: pixelated;
+  transition: background-color 0.15s ease, filter 0.15s ease;
+}
+.lcd.contrast-light {
+  background: #d5ddca;
+  color: #343b2c;
+}
+.lcd.contrast-dark {
+  background: #b8c2aa;
+  color: #0d1109;
+}
+.lcd.font-small .lcd-expr {
+  font-size: 16px;
+  min-height: 30px;
+}
+.lcd.font-small .row {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Exact ClassWiz Table & Matrix/Vector Borders matching manual screenshots */
+.tbl-grid {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid rgba(26, 31, 20, 0.45);
+}
+.tbl-hdr {
+  border-bottom: 1.5px solid var(--ink);
+  border-right: 1px solid rgba(26, 31, 20, 0.55);
+  background: rgba(26, 31, 20, 0.06);
+}
+.tbl-idx {
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
+  font-weight: 700;
+}
+.tbl-cell {
+  border-right: 1px solid rgba(26, 31, 20, 0.45);
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
+  font-weight: 600;
+}
+.tbl-cell.sel,
+.mv-cell.sel {
+  background: var(--ink);
+  color: var(--lcd);
+  text-shadow: none;
+  font-weight: 700;
+}
+.stat-res-row {
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.25);
+}
+/* 2x2 Matrix / Vector Selection Grid */
+.menu-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 8px;
+  margin-top: 2px;
+}
+/* Statistics Calculation Idle Screen (bottom-right 2-line label) */
+.lcd-stat-idle {
+  margin-top: auto;
+  text-align: right;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  padding-right: 2px;
+}
+/* Ratio Inline Equation Editor */
+.ratio-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 16px;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+
+.ratio-cell {
+  min-width: 5.5ch;
+  text-align: right;
+}
+/* Base-N Mode [Dec] / [Hex] / [Bin] / [Oct] Header Tag */
+.lcd-base-tag {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  margin-bottom: 1px;
+}
+/* ClassWiz Scientific Notation (×₁₀⁻¹⁹) */
+.sci-exp {
+  display: inline-flex;
+  align-items: baseline;
+  margin-left: 1px;
+}
+
+.sci-base {
+  font-size: 0.56em;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(0.14em);
+  letter-spacing: -0.3px;
+}
+
+.sci-pow {
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-0.55em);
+  margin-left: 0.5px;
+}
+/* Contrast Adjustment Screen & Live LCD Contrast Filter */
+.lcd {
+  filter: contrast(calc(0.72 + (var(--lcd-contrast, 5) - 1) * 0.085))
+          brightness(calc(1.12 - (var(--lcd-contrast, 5) - 1) * 0.032));
+}
+
+.contrast-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 2px 6px 6px;
+}
+
+.contrast-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.contrast-cols {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 8px 2px;
+}
+
+.contrast-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+/* Total Hits Status Screen */
+.hits-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 2px 4px 4px;
+}
+
+.hits-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hits-sub {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+.hits-val {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: right;
+  margin-top: auto;
+  letter-spacing: 0.5px;
+}

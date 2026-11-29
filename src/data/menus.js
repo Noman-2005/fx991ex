@@ -40,7 +40,7 @@ export function getMenu(id, mp, st) {
 
           { l: 'MultiLine Font', menu: 's_font' },
           { l: 'QR Code', menu: 's_qr' },
-          { l: 'Contrast', menu: 's_contrast' },
+          { l: 'Contrast', act: 'CONTRAST' },
         ],
       };
     case 's_io':
@@ -85,8 +85,7 @@ export function getMenu(id, mp, st) {
       return { title: 'MultiLine Font?', ask: true, items: [set('Normal Font', 'font', 'normal'), set('Small Font', 'font', 'small')] };
     case 's_qr':
       return { title: 'QR Code?', ask: true, items: [set('Version 3', 'qr', 3), set('Version 11', 'qr', 11)] };
-    case 's_contrast':
-      return { title: 'Contrast?', ask: true, items: [set('Light', 'contrast', 'light'), set('Normal', 'contrast', 'normal'), set('Dark', 'contrast', 'dark')] };
+    
 
     case 'optn':
       if (st.mode === 'base') {
@@ -95,12 +94,13 @@ export function getMenu(id, mp, st) {
           items: [ins('and'), ins('or'), ins('xor'), ins('xnor'), ins('Not', 'Not('), ins('Neg', 'Neg(')],
         };
       }
+     
       if (st.mode === 'complex') {
         return {
           title: 'OPTN',
           items: [
-            ins('Arg', 'Arg('), ins('Conjg', 'Conjg('), ins('ReP', 'ReP('), ins('ImP', 'ImP('),
-            set('▶r∠θ', 'cpx', 'polar'), set('▶a+bi', 'cpx', 'rect'),
+            ins('Argument', 'Arg('), ins('Conjugate', 'Conjg('), ins('Real Part', 'ReP('), ins('Imaginary Part', 'ImP('),
+            ins('▶r∠θ', '▶r∠θ'), ins('▶a+bi', '▶a+bi'),
           ],
         };
       }
@@ -109,7 +109,16 @@ export function getMenu(id, mp, st) {
         items: [
           { l: 'Hyperbolic Func', menu: 'hyper' },
           { l: 'Angle Unit', menu: 'angle' },
+          { l: 'Engineer Symbol', menu: 'engsym_ins' },
           { l: 'Numeric Calc', menu: 'numc' },
+        ],
+      };
+    case 'engsym_ins':
+      return {
+        title: 'Engineer Symbol',
+        items: [
+          ins('m (milli)', 'm'), ins('μ (micro)', 'μ'), ins('n (nano)', 'n'), ins('p (pico)', 'p'), ins('f (femto)', 'f'),
+          ins('k (kilo)', 'k'), ins('M (Mega)', 'M'), ins('G (Giga)', 'G'), ins('T (Tera)', 'T'),
         ],
       };
     case 'hyper':
@@ -138,51 +147,145 @@ export function getMenu(id, mp, st) {
         title: CONST[mp.i].name,
         items: CONST[mp.i].items.map(([l, v]) => ins(l, numToks(v).join('|'))),
       };
-    case 'conv':
-      return { title: 'CONV', items: CONV.map((c, i) => ({ l: c.name, menu: 'convc', mp: { i } })) };
+   case 'conv':
+      return {
+        title: '',
+        paged: true,
+        items: [
+          ...CONV.map((c, i) => ({ l: c.name, menu: 'convc', mp: { i } })),
+          { l: 'Total Hits', act: 'TOTAL_HITS' },
+        ],
+      };
     case 'convc':
       return {
-        title: CONV[mp.i].name,
-        items: CONV[mp.i].items.map(([l], j) => ({ l, act: 'CONV', arg: [mp.i, j] })),
+        title: '',
+        grid2: CONV[mp.i].items.length <= 4,
+        items: CONV[mp.i].items.map(([l]) => ins(l, l)),
       };
 
-    case 'dist':
+   case 'dist':
       return {
-        title: 'Distribution',
+        title: '',
+        paged: true,
         items: [
-          ['Normal PD', 'normPD'], ['Normal CD', 'normCD'], ['Inverse Normal', 'invN'],
-          ['Binomial PD', 'binPD'], ['Binomial CD', 'binCD'], ['Poisson PD', 'poiPD'], ['Poisson CD', 'poiCD'],
-        ].map(([l, type]) => ({ l, form: 'dist', fp: { type } })),
+          { l: 'Normal PD', form: 'dist', fp: { type: 'normPD' } },
+          { l: 'Normal CD', form: 'dist', fp: { type: 'normCD' } },
+          { l: 'Inverse Normal', form: 'dist', fp: { type: 'invN' } },
+          { l: 'Binomial PD', menu: 'dist_lv', mp: { type: 'binPD' } },
+          { l: 'Binomial CD', menu: 'dist_lv', mp: { type: 'binCD' } },
+          { l: 'Poisson PD', menu: 'dist_lv', mp: { type: 'poiPD' } },
+          { l: 'Poisson CD', menu: 'dist_lv', mp: { type: 'poiCD' } },
+        ],
+      };
+    case 'dist_lv':
+      return {
+        title: '',
+        ask: true,
+        items: [
+          { l: 'List', distList: { type: mp.type } },
+          { l: 'Variable', form: 'dist', fp: { type: mp.type } },
+        ],
       };
     case 'stat':
       return {
-        title: 'Statistics',
+        title: '',
+        paged: true,
         items: [
           ['1-Variable', '1', null], ['y=a+bx', '2', 'lin'], ['y=a+bx+cx²', '2', 'quad'],
-          ['y=a+b·ln x', '2', 'log'], ['y=a·e^(bx)', '2', 'exp'], ['y=a·b^x', '2', 'abx'],
+          ['y=a+b·ln(x)', '2', 'log'], ['y=a·e^(bx)', '2', 'exp'], ['y=a·b^x', '2', 'abx'],
           ['y=a·x^b', '2', 'pow'], ['y=a+b/x', '2', 'inv'],
-        ].map(([l, kind, reg]) => ({ l, form: 'stat', fp: { kind, reg } })),
+        ].map(([l, kind, reg]) => ({ l, statOpen: { kind, reg, title: l } })),
       };
-    case 'matrix':
+    case 'stat_optn': {
+      const is2 = mp.kind === '2';
+      return {
+        title: '',
+        items: [
+          { l: 'Select Type', menu: 'stat' },
+          { l: 'Editor', statAct: 'editor' },
+          { l: is2 ? '2-Variable Calc' : '1-Variable Calc', statAct: 'varcalc' },
+          { l: is2 ? 'Regression Calc' : 'Statistics Calc', statAct: is2 ? 'regcalc' : 'statcalc' },
+        ],
+      };
+    }
+    case 'stat_vars_menu': {
+      const is2 = mp.kind === '2';
+      const items = [
+        { l: 'Summation', menu: 'stat_sum', mp },
+        { l: 'Variable', menu: 'stat_var', mp },
+        { l: 'Min/Max', menu: 'stat_minmax', mp },
+      ];
+      if (is2) items.push({ l: 'Regression', menu: 'stat_regv', mp });
+      return { title: '', items };
+    }
+    case 'stat_sum':
+      return {
+        title: 'Summation',
+        items: (mp.kind === '2' ? ['Σx²', 'Σx', 'Σy²', 'Σy', 'Σxy', 'Σx³', 'Σx²y', 'Σx⁴'] : ['Σx²', 'Σx'])
+          .map((s) => ins(s)),
+      };
+    case 'stat_var':
+      return {
+        title: 'Variable',
+        items: (mp.kind === '2' ? ['n', 'x̄', 'σx', 'sx', 'ȳ', 'σy', 'sy'] : ['n', 'x̄', 'σ²x', 'σx', 's²x', 'sx'])
+          .map((s) => ins(s)),
+      };
+    case 'stat_minmax':
+      return {
+        title: 'Min/Max',
+        items: (mp.kind === '2' ? ['min(x)', 'max(x)', 'min(y)', 'max(y)'] : ['min(x)', 'Q₁', 'Med', 'Q₃', 'max(x)'])
+          .map((s) => ins(s)),
+      };
+    case 'stat_regv':
+      return {
+        title: 'Regression',
+        items: (mp.reg === 'quad' ? ['a', 'b', 'c'] : ['a', 'b', 'r']).map((s) => ins(s)),
+      };
+  case 'matrix':
+      return {
+        title: '',
+        grid2: true,
+        prompt: ['Define Matrix'],
+        items: ['MatA', 'MatB', 'MatC', 'MatD'].map((name) => ({ l: name, mv: { kind: 'matrix', act: 'def', name } })),
+      };
+    case 'mat_optn':
       return {
         title: 'Matrix',
         items: [
-          ['A+B', 'add'], ['A−B', 'sub'], ['A×B', 'mul'], ['det A', 'det'],
-          ['A⁻¹', 'inv'], ['Aᵀ', 'trn'], ['Identity', 'id'],
-        ].map(([l, op]) => ({ l, form: 'matsize', fp: { op } })),
+          { l: 'Define Matrix', mv: { kind: 'matrix', act: 'menu_def' } },
+          { l: 'Edit Matrix', mv: { kind: 'matrix', act: 'menu_edit' } },
+          ins('MatA'),
+          ins('MatB'),
+          ins('MatC'),
+          ins('MatD'),
+          ins('MatAns'),
+          ins('Determinant', 'Det('),
+          ins('Transposition', 'Trn('),
+          ins('Identity', 'Identity('),
+        ],
       };
     case 'vector':
       return {
+        title: '',
+        grid2: true,
+        prompt: ['Define Vector'],
+        items: ['VctA', 'VctB', 'VctC', 'VctD'].map((name) => ({ l: name, mv: { kind: 'vector', act: 'def', name } })),
+      };
+    case 'vct_optn':
+      return {
         title: 'Vector',
         items: [
-          ['A+B', 'add'], ['A−B', 'sub'], ['A·B', 'dot'], ['A×B', 'cross'],
-          ['|A|', 'abs'], ['Unit A', 'unit'], ['Angle(A,B)', 'ang'],
-        ].map(([l, op]) => ({ l, menu: 'vecdim', mp: { op } })),
-      };
-    case 'vecdim':
-      return {
-        title: 'Dimension',
-        items: [2, 3].map((dim) => ({ l: `${dim}D`, form: 'vec', fp: { op: mp.op, dim } })),
+          { l: 'Define Vector', mv: { kind: 'vector', act: 'menu_def' } },
+          { l: 'Edit Vector', mv: { kind: 'vector', act: 'menu_edit' } },
+          ins('VctA'),
+          ins('VctB'),
+          ins('VctC'),
+          ins('VctD'),
+          ins('VctAns'),
+          ins('Dot Product', '·'),
+          ins('Angle', 'Angle('),
+          ins('Unit Vector', 'UnitVct('),
+        ],
       };
         case 'eq':
       return {
@@ -207,16 +310,52 @@ export function getMenu(id, mp, st) {
         items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, form: 'poly', fp: { n } })),
       };
     case 'ineq':
-      return { title: 'Inequality', items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, menu: 'ineqsg', mp: { n } })) };
-    case 'ineqsg':
       return {
-        title: `Degree ${mp.n}`,
-        items: ['>', '<', '≥', '≤'].map((op) => ({ l: `${POLY[mp.n]}${op}0`, form: 'ineq', fp: { n: mp.n, op } })),
+        title: '',
+        ask: true,
+        base: 2,
+        prompt: ['Polynomial', 'Degree?', 'Select 2~4'],
+        items: [2, 3, 4].map((n) => ({ l: `Degree ${n}`, menu: 'ineqsg', mp: { n } })),
       };
+    case 'ineqsg': {
+      const P_LOW = { 2: 'ax²+bx+c', 3: 'ax³+bx²+cx+d', 4: 'ax⁴+bx³+cx²+dx+e' };
+      return {
+        title: '',
+        items: ['>', '<', '≥', '≤'].map((op) => ({ l: `${P_LOW[mp.n]}${op}0`, form: 'ineq', fp: { n: mp.n, op } })),
+      };
+    }
     case 'ratio':
       return {
-        title: 'Ratio',
+        title: '',
         items: [{ l: 'A:B=X:D', form: 'ratio', fp: { t: 1 } }, { l: 'A:B=C:X', form: 'ratio', fp: { t: 2 } }],
+      };
+    case 'sheet_optn':
+      return {
+        title: '',
+        paged: true,
+        items: [
+          { l: 'Fill Formula', sheetAct: 'fill_formula' },
+          { l: 'Fill Value', sheetAct: 'fill_value' },
+          { l: 'Edit Cell', sheetAct: 'edit_cell' },
+          { l: 'Free Space', sheetAct: 'free_space' },
+          { l: 'Cut & Paste', sheetAct: 'cut' },
+          { l: 'Copy & Paste', sheetAct: 'copy' },
+          { l: 'Delete All', sheetAct: 'del_all' },
+          { l: 'Recalculate', sheetAct: 'recalc' },
+        ],
+      };
+    case 'sheet_grab':
+      return {
+        title: '',
+        items: [
+          ins('Min(', 'Min('),
+          ins('Max(', 'Max('),
+          ins('Mean(', 'Mean('),
+          ins('Sum(', 'Sum('),
+          { l: 'Grab', sheetAct: 'grab' },
+          ins(':', ':'),
+          ins('=', '='),
+        ],
       };
     default:
       return { title: '', items: [] };

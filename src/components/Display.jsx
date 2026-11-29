@@ -3,6 +3,9 @@ import QRCode from 'qrcode';
 import Expr, { ResultText } from './Expr';
 import ModeMenu, { menuWindow } from './ModeMenu';
 import { toText } from '../engine/tpl';
+import { fmtValue } from '../engine/format';
+import { evaluate } from '../engine/evaluate';
+import { COLS, cellKey } from '../engine/spreadsheet';
 
 const MODE_NAMES = {
   calculate: '', complex: 'CMPLX', base: 'BASE', matrix: 'MAT', vector: 'VCT', stat: 'STAT',
@@ -28,7 +31,7 @@ function Main({ s }) {
     }
   }, [s.tokens, s.cur]);
 
- if (s.error) {
+  if (s.error) {
     return (
       <div className="lcd-err-screen">
         <div className="err-title">{s.error}</div>
@@ -46,20 +49,35 @@ function Main({ s }) {
     );
   }
 
+  const BASE_TAG = { DEC: '[Dec]', HEX: '[Hex]', BIN: '[Bin]', OCT: '[Oct]' };
+
   return (
     <>
+      {s.mode === 'base' && (
+        <div className="lcd-base-tag">{BASE_TAG[s.base] || '[Dec]'}</div>
+      )}
       <div className="lcd-expr" ref={box}>
         <Expr tokens={s.tokens} cur={s.cur} show={!s.fresh} ovr={s.ovr} curRef={cur} />
       </div>
-      <div className="lcd-result">
-        {s.result ? <ResultText text={s.result} /> : '\u00A0'}
-      </div>
+      {s.mode === 'stat' && !s.result && !s.tokens.length ? (
+        <div className="lcd-stat-idle">
+          <div>Statistics</div>
+          <div>{s.statStore.title}</div>
+        </div>
+      ) : (
+        <div className="lcd-result">
+          {s.result
+            ? <ResultText text={s.result} />
+            : (!s.tokens.length && (s.mode === 'matrix' ? 'Matrix' : s.mode === 'vector' ? 'Vector' : '\u00A0'))}
+        </div>
+      )}
       {s.extra.map((e, i) => (
         <div key={i} className="lcd-extra">{e}</div>
       ))}
     </>
   );
 }
+
 // ফলাফল পর্দার চেয়ে বড় হলে ◄ ► দিয়ে শুরু/শেষ অংশ দেখানো হয়
 function StepValue({ text, end }) {
   const box = useRef(null);
@@ -83,6 +101,7 @@ function StepValue({ text, end }) {
     </div>
   );
 }
+
 function QrScreen({ o, onOpenDesmos }) {
   const [src, setSrc] = useState('');
   const graphUrl = `${window.location.origin}${window.location.pathname}?desmos=${encodeURIComponent(o.latex)}`;
@@ -117,10 +136,379 @@ function QrScreen({ o, onOpenDesmos }) {
   );
 }
 
-function Overlay({ o, onOpenDesmos }) {
+function Overlay({ o, st, onOpenDesmos }) {
+  if (o.type === 'sheetgrid') {
+    if (o.subForm) {
+      const sf = o.subForm;
+      return (
+        <>
+          <div className="lcd-title">{sf.title}</div>
+          {sf.fields.map((f, idx) => (
+            <div key={f.l} className={`row${idx === sf.sel ? ' sel' : ''}`}>
+              {f.l} {idx === 0 ? '=' : ':'}{f.v.join('')}
+            </div>
+          ))}
+          {o.error && <div className="lcd-result err small">{o.error}</div>}
+        </>
+      );
+    }
+
+    const activeR = o.grabbing ? o.grabR : o.r;
+    const activeC = o.grabbing ? o.grabC : o.c;
+    const activeKey = cellKey(activeR, activeC);
+    const activeCell = o.cells?.[activeKey];
+    const visCols = [o.leftC, o.leftC + 1, o.leftC + 2];
+    const visRows = [o.topR, o.topR + 1, o.topR + 2, o.topR + 3];
+
+    let botText = '';
+    if (o.grabbing) {
+      botText = `${o.buf.join('')}${activeKey}`;
+    } else if (o.editing) {
+      botText = o.buf.join('');
+    } else if (o.pasteMode) {
+      botText = `${o.pasteMode === 'cut' ? 'Cut' : 'Copy'} -> [EXE]`;
+    } else if (activeCell) {
+      if (st.showCell === 'formula' && activeCell.formula) {
+        botText = `=${activeCell.formula.join('')}`;
+      } else if (activeCell.err) {
+        botText = activeCell.err;
+      } else if (activeCell.val !== null && activeCell.val !== undefined) {
+        botText = fmtValue(activeCell.val, { ...st, io: 'Dec' });
+      }
+    }
+
+    return (
+      <div className="tbl-box">
+        <div className="tbl-grid" style={{ gridTemplateColumns: '22px repeat(3, minmax(0, 1fr))' }}>
+          <div className="tbl-hdr">{activeKey}</div>
+          {visCols.map((ci) => (
+            <div key={ci} className="tbl-hdr">{COLS[ci]}</div>
+          ))}
+          {visRows.map((ri) => (
+            <div key={ri} className="tbl-row-wrap">
+              <div className="tbl-idx">{ri + 1}</div>
+              {visCols.map((ci) => {
+                const k = cellKey(ri, ci);
+                const cell = o.cells?.[k];
+                const isSel = ri === activeR && ci === activeC;
+                let txt = '';
+                if (isSel && o.editing) txt = o.buf.join('');
+                else if (cell) {
+                  if (cell.err) txt = 'ERR';
+                  else if (cell.val !== null && cell.val !== undefined) txt = fmtValue(cell.val, { ...st, io: 'Dec' });
+                }
+                return (
+                  <div key={k} className={`tbl-cell${isSel ? ' sel' : ''}`}>
+                    {txt}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result small-bot">{botText || '\u00A0'}</div>}
+      </div>
+    );
+  }
+
+  if (o.type === 'tablefunc') {
+    const hasG = !!st.tableG;
+    if (o.step === 'f' || o.step === 'g') {
+      const toks = o.step === 'f' ? o.fToks : o.gToks;
+      return (
+        <>
+          <div className="lcd-title">Table</div>
+          <div className="lcd-expr">
+            <span>{o.step === 'f' ? 'f(x)=' : 'g(x)='}</span>
+            <Expr tokens={toks} cur={toks.length} show={true} ovr={false} />
+          </div>
+          {o.error && <div className="lcd-result err small">{o.error}</div>}
+        </>
+      );
+    }
+    if (o.step === 'range') {
+      return (
+        <>
+          <div className="lcd-title">Table Range</div>
+          {o.range.map((f, idx) => (
+            <div key={f.l} className={`row${idx === o.rsel ? ' sel' : ''}`}>
+              {f.l} :{shown(f)}
+            </div>
+          ))}
+          {o.error && <div className="lcd-result err small">{o.error}</div>}
+        </>
+      );
+    }
+
+    const evalAt = (toks, x) => {
+      if (!toks || !toks.length) return { txt: '—', raw: null };
+      try {
+        const v = evaluate(toks, { angle: st.angle, ans: 0, preAns: 0, vars: { x }, complex: false });
+        return { txt: fmtValue(v, { ...st, io: 'Dec' }), raw: v };
+      } catch {
+        return { txt: 'ERROR', raw: null };
+      }
+    };
+
+    const start = Math.max(0, Math.min(o.tr - 2, o.xs.length - 4));
+    const visRows = Array.from({ length: Math.min(4, o.xs.length - start) }, (_, idx) => start + idx);
+    const curX = o.xs[o.tr];
+    const curCellVal = o.editing
+      ? o.buf.join('')
+      : o.tc === 0
+        ? fmtValue(curX, { ...st, io: 'Dec' })
+        : o.tc === 1
+          ? evalAt(o.fToks, curX).txt
+          : evalAt(o.gToks, curX).txt;
+
+    return (
+      <div className="tbl-box">
+        <div
+          className="tbl-grid"
+          style={{ gridTemplateColumns: hasG ? '18px 1fr 1fr 1fr' : '22px 1fr 1.2fr' }}
+        >
+          <div className="tbl-hdr" />
+          <div className="tbl-hdr">x</div>
+          <div className="tbl-hdr">f(x)</div>
+          {hasG && <div className="tbl-hdr">g(x)</div>}
+          {visRows.map((ri) => {
+            const xv = o.xs[ri];
+            const fv = evalAt(o.fToks, xv);
+            const gv = hasG ? evalAt(o.gToks, xv) : null;
+            const xTxt = ri === o.tr && o.tc === 0 && o.editing ? o.buf.join('') : fmtValue(xv, { ...st, io: 'Dec' });
+            return (
+              <div key={ri} className="tbl-row-wrap">
+                <div className="tbl-idx">{ri + 1}</div>
+                <div className={`tbl-cell${ri === o.tr && o.tc === 0 ? ' sel' : ''}`}>{xTxt}</div>
+                <div className={`tbl-cell${ri === o.tr && o.tc === 1 ? ' sel' : ''}`}>{fv.txt}</div>
+                {hasG && <div className={`tbl-cell${ri === o.tr && o.tc === 2 ? ' sel' : ''}`}>{gv.txt}</div>}
+              </div>
+            );
+          })}
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result small-bot">{curCellVal || '\u00A0'}</div>}
+      </div>
+    );
+  }
+
+  if (o.type === 'statres') {
+    const start = o.page * 6;
+    const slice = o.list.slice(start, start + 6);
+    return (
+      <div className="stat-res-grid">
+        {slice.map(([k, val], i) => (
+          <div key={i} className="stat-res-row">
+            <span className="stat-rk">{k}</span>
+            <span className="stat-rv">={Number.isFinite(val) ? fmtValue(val, { ...st, io: 'Dec' }) : 'ERROR'}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (o.type === 'statgrid') {
+    const hasY = o.kind === '2';
+    const hasFreq = !!st.statFreq;
+    const cols = ['x', ...(hasY ? ['y'] : []), ...(hasFreq ? ['Freq'] : [])];
+    const keys = ['x', ...(hasY ? ['y'] : []), ...(hasFreq ? ['f'] : [])];
+    const totalRows = Math.max(o.rows.length + 1, o.r + 1);
+    const start = Math.max(0, Math.min(o.r - 2, totalRows - 4));
+    const visRows = Array.from({ length: Math.min(4, totalRows - start) }, (_, idx) => start + idx);
+
+    const curRow = o.rows[o.r];
+    const curRaw = curRow ? curRow[keys[o.c]] : undefined;
+    const bottomText = o.editing
+      ? (o.buf.length ? o.buf.join('') : '0')
+      : (curRaw !== undefined ? fmtValue(curRaw, { ...st, io: 'Dec' }) : '');
+
+    return (
+      <div className="tbl-box">
+        <div className="tbl-grid" style={{ gridTemplateColumns: `24px repeat(${cols.length}, minmax(0, 1fr))` }}>
+          <div className="tbl-hdr" />
+          {cols.map((cName) => (
+            <div key={cName} className="tbl-hdr">{cName}</div>
+          ))}
+          {visRows.map((ri) => {
+            const row = o.rows[ri];
+            return (
+              <div key={ri} className="tbl-row-wrap">
+                <div className="tbl-idx">{ri + 1}</div>
+                {keys.map((k, ci) => {
+                  const isSel = ri === o.r && ci === o.c;
+                  const val = row ? row[k] : undefined;
+                  const txt = isSel && o.editing
+                    ? (o.buf.length ? o.buf.join('') : '')
+                    : (val !== undefined ? fmtValue(val, { ...st, io: 'Dec' }) : '');
+                  return (
+                    <div key={k} className={`tbl-cell${isSel ? ' sel' : ''}`}>
+                      {txt}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result small-bot">{bottomText || '\u00A0'}</div>}
+      </div>
+    );
+  }
+
+  if (o.type === 'distlist') {
+    const DIST_NAMES = { binPD: 'Binomial PD', binCD: 'Binomial CD', poiPD: 'Poisson PD', poiCD: 'Poisson CD' };
+    if (o.step === 'params') {
+      const isPoi = o.distType.startsWith('poi');
+      const activeParams = isPoi ? [{ l: 'λ', v: o.params[0].v }] : o.params;
+      return (
+        <>
+          <div className="lcd-title">{DIST_NAMES[o.distType]}</div>
+          {activeParams.map((f, idx) => (
+            <div key={f.l} className={`row${idx === o.psel ? ' sel' : ''}`}>
+              {f.l} :{shown(f)}
+            </div>
+          ))}
+          {o.error && <div className="lcd-result err small">{o.error}</div>}
+        </>
+      );
+    }
+
+    const isTable = o.step === 'table';
+    const totalRows = isTable ? o.xs.length : Math.max(o.xs.length + 1, o.r + 1);
+    const start = Math.max(0, Math.min(o.r - 2, totalRows - 4));
+    const visRows = Array.from({ length: Math.min(4, totalRows - start) }, (_, idx) => start + idx);
+    const curVal = o.editing
+      ? (o.buf.length ? o.buf.join('') : '0')
+      : (isTable ? fmtValue(o.probs[o.r] ?? 0, { ...st, io: 'Dec' }) : (o.xs[o.r] !== undefined ? fmtValue(o.xs[o.r], { ...st, io: 'Dec' }) : ''));
+
+    return (
+      <div className="tbl-box">
+        <div className="dist-split">
+          <div className="tbl-grid" style={{ gridTemplateColumns: '20px 1fr 1.25fr', flex: 1 }}>
+            <div className="tbl-hdr" />
+            <div className="tbl-hdr">x</div>
+            <div className="tbl-hdr">P</div>
+            {visRows.map((ri) => {
+              const xVal = o.xs[ri];
+              const pVal = o.probs[ri];
+              const isSelX = !isTable && ri === o.r;
+              const isSelP = isTable && ri === o.r;
+              const xTxt = isSelX && o.editing
+                ? (o.buf.length ? o.buf.join('') : '')
+                : (xVal !== undefined ? fmtValue(xVal, { ...st, io: 'Dec' }) : '');
+              const pTxt = isTable && pVal !== undefined ? fmtValue(pVal, { ...st, io: 'Dec' }) : '';
+              return (
+                <div key={ri} className="tbl-row-wrap">
+                  <div className="tbl-idx">{ri + 1}</div>
+                  <div className={`tbl-cell${isSelX ? ' sel' : ''}`}>{xTxt}</div>
+                  <div className={`tbl-cell${isSelP ? ' sel' : ''}`}>{pTxt}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="dist-side">{DIST_NAMES[o.distType]}</div>
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result small-bot">{curVal || '\u00A0'}</div>}
+      </div>
+    );
+  }
+
+  if (o.type === 'mvgrid' || o.type === 'mvans') {
+    const isAns = o.type === 'mvans';
+    const curVal = o.data[o.r]?.[o.c] ?? 0;
+    const bottomText = !isAns && o.editing
+      ? (o.buf.length ? o.buf.join('') : '0')
+      : fmtValue(curVal, { ...st, io: 'Dec' });
+
+    return (
+      <div className="mv-box">
+        <div className="mv-top">
+          <span className="mv-lbl">{o.name}=</span>
+          <div className="mv-wrap">
+            <span className="mv-brk">[</span>
+            <div className="mv-grid" style={{ gridTemplateColumns: `repeat(${o.cols}, minmax(0, 1fr))` }}>
+              {o.data.map((row, ri) =>
+                row.map((cell, ci) => {
+                  const isSel = ri === o.r && ci === o.c;
+                  const txt = isSel && !isAns && o.editing
+                    ? (o.buf.length ? o.buf.join('') : '')
+                    : fmtValue(cell, { ...st, io: 'Dec' });
+                  return (
+                    <span key={`${ri}-${ci}`} className={`mv-cell${isSel ? ' sel' : ''}`}>
+                      {txt || '0'}
+                    </span>
+                  );
+                })
+              )}
+            </div>
+            <span className="mv-brk">]</span>
+          </div>
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result">{bottomText}</div>}
+      </div>
+    );
+  }
+
   if (o.type === 'qr') return <QrScreen o={o} onOpenDesmos={onOpenDesmos} />;
+
+  if (o.type === 'contrast') {
+    return (
+      <div className="contrast-screen">
+        <div className="contrast-title">Contrast</div>
+        <div className="contrast-cols">
+          <div className="contrast-col">
+            <div>Light</div>
+            <div>[◄]</div>
+          </div>
+          <div className="contrast-col">
+            <div>Dark</div>
+            <div>[►]</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (o.type === 'hits') {
+    return (
+      <div className="hits-screen">
+        <div className="hits-title">Total Hits</div>
+        <div className="hits-sub">Users Count:</div>
+        <div className="hits-val">
+          {o.count.toLocaleString()}
+        </div>
+      </div>
+    );
+  }
+
   if (o.type === 'menu' && o.id === 'main') return <ModeMenu o={o} />;
-    if (o.type === 'menu') {
+
+  if (o.type === 'menu') {
+    if (o.grid2) {
+      return (
+        <>
+          {o.prompt && o.prompt.map((t, i) => (
+            <div key={i} className="row big">{t}</div>
+          ))}
+          <div className="menu-grid2">
+            {o.items.map((it, k) => (
+              <div key={k} className={`row big${k === o.sel ? ' sel' : ''}`}>
+                {k + 1}:{it.l}
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    }
     if (o.prompt) {
       return (
         <>
@@ -138,7 +526,7 @@ function Overlay({ o, onOpenDesmos }) {
       const barTop = page * barH;
       return (
         <div className="paged-menu">
-          <div className="paged-list">
+          <div className="paged-list" style={{ justifyContent: 'flex-start' }}>
             {o.items.slice(start, start + 4).map((it, k) => (
               <div key={start + k} className={`row${start + k === o.sel ? ' sel' : ''}`}>
                 {k + 1}:{it.l}
@@ -151,10 +539,10 @@ function Overlay({ o, onOpenDesmos }) {
         </div>
       );
     }
-   const start = Math.max(0, Math.min(o.sel - 1, o.items.length - 4));
+    const start = Math.max(0, Math.min(o.sel - 1, o.items.length - 4));
     return (
       <>
-                {o.title && <div className="lcd-title">{o.title}</div>}
+        {o.title && <div className="lcd-title">{o.title}</div>}
         {o.items.slice(start, start + 4).map((it, k) => (
           <div key={start + k} className={`row${!o.ask && start + k === o.sel ? ' sel' : ''}${o.title ? '' : ' big'}`}>
             {label(start + k)}:{it.l}
@@ -163,7 +551,8 @@ function Overlay({ o, onOpenDesmos }) {
       </>
     );
   }
-    if (o.type === 'form' && o.id === 'sim') {
+
+  if (o.type === 'form' && o.id === 'sim') {
     const n = o.fp.n;
     const VAR = 'xyzt';
     const curF = o.fields[o.sel];
@@ -205,7 +594,8 @@ function Overlay({ o, onOpenDesmos }) {
       </>
     );
   }
-    if (o.type === 'form' && o.id === 'poly') {
+
+  if (o.type === 'form' && (o.id === 'poly' || o.id === 'ineq')) {
     const n = o.fields.length - 1;
     const SUP = { 2: '²', 3: '³', 4: '⁴' };
     const curF = o.fields[o.sel];
@@ -218,7 +608,7 @@ function Overlay({ o, onOpenDesmos }) {
             return (
               <span key={i} className="poly-term">
                 <span className={`poly-cell${i === o.sel ? ' sel' : ''}`}>{f.v.length ? shown(f) : '0'}</span>
-                {pw > 0 && <span>{`x${SUP[pw] || ''}+`}</span>}
+                {pw > 0 ? <span>{`x${SUP[pw] || ''}+`}</span> : (o.op ? <span>{`${o.op}0`}</span> : null)}
               </span>
             );
           })}
@@ -229,6 +619,43 @@ function Overlay({ o, onOpenDesmos }) {
       </>
     );
   }
+
+  if (o.type === 'form' && o.id === 'ratio') {
+    const isT1 = o.fp.t === 1;
+    const curF = o.fields[o.sel];
+    const cell = (idx) => (
+      <span className={`poly-cell ratio-cell${idx === o.sel ? ' sel' : ''}`}>
+        {o.fields[idx].v.length ? shown(o.fields[idx]) : '0'}
+      </span>
+    );
+    return (
+      <>
+        <div className="ratio-body">
+          {cell(0)}
+          <span>:</span>
+          {cell(1)}
+          <span>=</span>
+          {isT1 ? (
+            <>
+              <span>X</span>
+              <span>:</span>
+              {cell(2)}
+            </>
+          ) : (
+            <>
+              {cell(2)}
+              <span>:</span>
+              <span>X</span>
+            </>
+          )}
+        </div>
+        {o.error
+          ? <div className="lcd-result err small">{o.error}</div>
+          : <div className="lcd-result">{curF.v.length ? shown(curF) : '0'}</div>}
+      </>
+    );
+  }
+
   if (o.type === 'form') {
     const start = Math.max(0, Math.min(o.sel - 1, o.fields.length - 4));
     return (
@@ -243,17 +670,19 @@ function Overlay({ o, onOpenDesmos }) {
       </>
     );
   }
-    if (o.steps) {
+
+  if (o.steps) {
     const st = o.steps[o.page];
     return (
       <>
-                {st.head && <div className="steps-head">{st.head}</div>}
+        {st.head && <div className="steps-head">{st.head}</div>}
         <div className={`steps-label${st.head ? '' : ' top'}`}>{st.l}</div>
-                <StepValue text={st.v} end={!!o.end} />
+        <StepValue text={st.v} end={!!o.end} />
       </>
     );
   }
- if (o.expr) {
+
+  if (o.expr) {
     return (
       <>
         <div className="lcd-expr">
@@ -270,6 +699,7 @@ function Overlay({ o, onOpenDesmos }) {
       </>
     );
   }
+
   return (
     <>
       <div className="lcd-title">
@@ -307,6 +737,10 @@ export default function Display({ s, onOpenDesmos }) {
     rightOn = !s.fresh && s.cur < s.tokens.length;
     upOn = s.hist.length > 0 && (s.hidx === -1 || s.hidx > 0);
     downOn = s.hidx !== -1 && s.hidx < s.hist.length - 1;
+  } else if (o.type === 'contrast') {
+    const curLvl = typeof s.st.contrast === 'number' ? s.st.contrast : 5;
+    leftOn = curLvl > 1;
+    rightOn = curLvl < 9;
   } else if (o.type === 'menu') {
     if (mw) {
       upOn = mw.up;
@@ -325,7 +759,7 @@ export default function Display({ s, onOpenDesmos }) {
   } else if (o.type === 'form') {
     upOn = o.sel > 0;
     downOn = o.sel < o.fields.length - 1;
-    } else if (o.type === 'result' && o.steps) {
+  } else if (o.type === 'result' && o.steps) {
     upOn = o.page > 0;
     downOn = o.page < o.steps.length - 1;
   } else if (o.type === 'result' && !o.expr) {
@@ -333,13 +767,20 @@ export default function Display({ s, onOpenDesmos }) {
     downOn = o.top + 4 < o.lines.length;
   }
 
+  const lvl = typeof s.st.contrast === 'number' ? s.st.contrast : 5;
+  const cVal = (0.55 + (lvl - 1) * 0.14).toFixed(2);
+  const bVal = (1.18 - (lvl - 1) * 0.045).toFixed(2);
+
   return (
-    <div className="lcd">
+    <div
+      className={`lcd${s.st.font === 'small' ? ' font-small' : ''}`}
+      style={{ filter: `contrast(${cVal}) brightness(${bVal})` }}
+    >
       <div className="lcd-flags">
         <span className={s.shift ? 'on' : ''}>S</span>
         <span className={s.alpha ? 'on' : ''}>A</span>
         <span className={s.vars.M !== 0 ? 'on' : ''}>M</span>
-                <span className={s.storing ? 'on' : ''}>STO</span>
+        <span className={s.storing ? 'on' : ''}>STO</span>
         <span className={s.st.io === 'Math' ? 'on' : ''}>√▯✎</span>
         <span className={s.mode !== 'base' && s.st.angle === 'DEG' ? 'on' : ''}>D</span>
         <span className={s.mode !== 'base' && s.st.angle === 'RAD' ? 'on' : ''}>R</span>
@@ -349,8 +790,8 @@ export default function Display({ s, onOpenDesmos }) {
         <span className={s.engOn ? 'on' : ''}>E</span>
         <span className={s.mode === 'complex' ? 'on' : ''}>i</span>
         <span className={s.mode === 'complex' && s.st.cpx === 'polar' ? 'on' : ''}>∠</span>
-        {(s.mode === 'base' || MODE_NAMES[s.mode]) && (
-          <span className="on">{s.mode === 'base' ? s.base : MODE_NAMES[s.mode]}</span>
+        {s.mode !== 'base' && MODE_NAMES[s.mode] && (
+          <span className="on">{MODE_NAMES[s.mode]}</span>
         )}
         <span className={s.ovr ? 'on' : ''}>OVR</span>
         <span className="arrows">
@@ -360,7 +801,9 @@ export default function Display({ s, onOpenDesmos }) {
           <span className={`arr r${rightOn ? ' on' : ''}`} />
         </span>
       </div>
-      {s.overlay ? <Overlay o={s.overlay} onOpenDesmos={onOpenDesmos} /> : <Main s={s} />}
+      {s.overlay
+        ? <Overlay o={s.overlay.type === 'sheetgrid' ? { ...s.overlay, cells: s.sheetStore.cells } : s.overlay} st={s.st} onOpenDesmos={onOpenDesmos} />
+        : <Main s={s} />}
     </div>
   );
 }

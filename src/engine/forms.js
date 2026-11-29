@@ -82,7 +82,12 @@ export function buildForm(id, p, s) {
         fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])),
       };
     case 'ineq':
-      return { title: `Degree ${p.n} ${p.op}0`, fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])) };
+      return {
+        title: `Degree ${p.n}`,
+        head: `${POLYHEAD[p.n]}${p.op}0`,
+        op: p.op,
+        fields: Array.from({ length: p.n + 1 }, (_, j) => fld(L5[j])),
+      };
     case 'dist': {
       const F = {
         normPD: [fld('x'), fld('σ', '1'), fld('μ', '0')],
@@ -109,7 +114,7 @@ export function buildForm(id, p, s) {
     case 'ratio':
       return {
         title: p.t === 1 ? 'A:B=X:D' : 'A:B=C:X',
-        fields: [fld('A'), fld('B'), fld(p.t === 1 ? 'D' : 'C')],
+        fields: [fld('A', '1'), fld('B', '1'), fld(p.t === 1 ? 'D' : 'C', '1')],
       };
     case 'vec': {
       const bin = ['add', 'sub', 'dot', 'cross', 'ang'].includes(p.op);
@@ -166,12 +171,14 @@ export function runForm(ov, s) {
         b.push(a[r * (p.n + 1) + p.n]);
       }
                const rA = matRank(M);
-    const rAug = matRank(M.map((row, i) => [...row, b[i]]));
-    if (rA < M.length && rA === rAug) {
-      // singular কিন্তু সংগতিপূর্ণ → আসল ক্যালকুলেটরের মতো
-            return { steps: [{ head: '', l: '', v: 'Infinite Solution' }] };
-    }
-    return { steps: S.solveLinear(M, b).map((x, i) => ({ head: '', l: `${'xyzt'[i]}=`, v: F(x) })) };
+      const rAug = matRank(M.map((row, i) => [...row, b[i]]));
+      if (rA < rAug) {
+        return { steps: [{ head: '', l: '', v: 'No Solution' }] };
+      }
+      if (rA < M.length && rA === rAug) {
+        return { steps: [{ head: '', l: '', v: 'Infinite Solution' }] };
+      }
+      return { steps: S.solveLinear(M, b).map((x, i) => ({ head: '', l: `${'xyzt'[i]}=`, v: F(x) })) };
     }
     case 'poly': {
       const co = v();
@@ -193,18 +200,23 @@ export function runForm(ov, s) {
     case 'ineq': {
       const co = v();
       if (co[0] === 0) throw MATH_ERR;
-      return { lines: S.solveIneq(co, p.op, F) };
+      const segs = S.solveIneq(co, p.op, F);
+      const isSimple = segs.length === 1 && ['No solution', 'All real numbers'].includes(segs[0]);
+      const head = isSimple ? '' : segs.map((s, i) => s.replace(/-?\d[\d.,/√π×^−]*/g, () => 'abcde'[i] || 'x')).join(', ');
+      return {
+        steps: [{ head, l: '', v: segs.join(', ') }],
+      };
     }
     case 'dist': {
       const a = v();
       switch (p.type) {
-        case 'normPD': return { lines: [`p=${F(S.normPdf(a[0], a[1], a[2]))}`] };
-        case 'normCD': return { lines: [`p=${F(S.normCdf(a[0], a[1], a[2], a[3]))}`] };
-        case 'invN': return { lines: [`x=${F(S.invNorm(a[0], a[1], a[2]))}`] };
-        case 'binPD': return { lines: [`p=${F(S.binPmf(a[0], a[1], a[2]))}`] };
-        case 'binCD': return { lines: [`p=${F(S.binCdf(a[0], a[1], a[2]))}`] };
-        case 'poiPD': return { lines: [`p=${F(S.poiPmf(a[0], a[1]))}`] };
-        default: return { lines: [`p=${F(S.poiCdf(a[0], a[1]))}`] };
+        case 'normPD': return { steps: [{ head: '', l: 'p=', v: F(S.normPdf(a[0], a[1], a[2])) }] };
+        case 'normCD': return { steps: [{ head: '', l: 'p=', v: F(S.normCdf(a[0], a[1], a[2], a[3])) }] };
+        case 'invN': return { steps: [{ head: '', l: 'xInv=', v: F(S.invNorm(a[0], a[1], a[2])) }] };
+        case 'binPD': return { steps: [{ head: '', l: 'p=', v: F(S.binPmf(a[0], a[1], a[2])) }] };
+        case 'binCD': return { steps: [{ head: '', l: 'P=', v: F(S.binCdf(a[0], a[1], a[2])) }] };
+        case 'poiPD': return { steps: [{ head: '', l: 'p=', v: F(S.poiPmf(a[0], a[1])) }] };
+        default: return { steps: [{ head: '', l: 'P=', v: F(S.poiCdf(a[0], a[1])) }] };
       }
     }
     case 'stat': {
@@ -256,14 +268,16 @@ export function runForm(ov, s) {
       }
       return { lines };
     }
-    case 'ratio': {
+case 'ratio': {
       const [A, B, X] = v();
       if (p.t === 1) {
         if (B === 0) throw MATH_ERR;
-        return { lines: [`X=${F((A * X) / B)}`] };
+        const raw = (A * X) / B;
+        return { steps: [{ head: '', l: 'X=', v: fmtValue(raw, st), raw }] };
       }
       if (A === 0) throw MATH_ERR;
-      return { lines: [`X=${F((B * X) / A)}`] };
+      const raw = (B * X) / A;
+      return { steps: [{ head: '', l: 'X=', v: fmtValue(raw, st), raw }] };
     }
     case 'vec': {
       const a = v();
