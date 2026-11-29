@@ -295,13 +295,14 @@ body,
 @media (hover: hover) {
   .ck:hover { filter: brightness(1.1); }
 }
+.ck.pressed,
 .ck:active {
   transform: translateY(1.5px);
   box-shadow:
     0 0.5px 0 var(--key-edge),
     0 1px 2px var(--key-drop),
     inset 0 1px 0 var(--key-gloss);
-  transition-duration: 0.04s;
+  transition: none;
 }
 .ck:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 0 var(--key-edge); }
 
@@ -461,10 +462,10 @@ body,
     0 4px 8px var(--key-drop),
     inset 0 1px 0 var(--key-gloss),
     inset 0 -1px 0 var(--key-inner);
-  transition:
-    transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.12s ease,
-    filter 0.15s ease;
+    transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out,
+    filter 0.08s ease-out;
 }
 .grid5 .key { height: 42px; font-size: 20px; }
 .key.num {
@@ -498,7 +499,8 @@ body,
     0 2px 0 var(--key-edge);
 }
 
-/* Press feel: sink + slight shrink + soft inner shadow */
+/* Press feel: sink + slight shrink + soft inner shadow (instant, no transition) */
+.key.pressed,
 .key:active {
   transform: translateY(2px) scale(0.965);
   filter: brightness(0.92);
@@ -506,7 +508,7 @@ body,
     0 0 0 var(--key-edge),
     0 1px 2px var(--key-drop),
     inset 0 2px 4px rgba(0, 0, 0, 0.45);
-  transition-duration: 0.04s;
+  transition: none;
 }
 
 /* ---------- 5. D-pad ---------- */
@@ -533,17 +535,18 @@ body,
   transform-box: fill-box;
   transform-origin: center;
   /* opacity instead of an animated SVG filter: far cheaper to repaint */
-  transition:
-    transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.12s ease;
+    transition:
+    transform 0.08s ease-out,
+    opacity 0.08s ease-out;
 }
 @media (hover: hover) {
   .dpad-svg .d-btn:hover { filter: brightness(1.06); }
 }
+.dpad-svg .d-btn.pressed,
 .dpad-svg .d-btn:active {
   transform: translateY(1.2px) scale(0.97);
   opacity: 0.86;
-  transition-duration: 0.04s;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-// Premium soft click sound (Web Audio) + light haptics
+// Premium soft click sound (Web Audio)
 const SOUND_KEY = 'fx991-sound';
 
 let ctx = null;
@@ -32,18 +32,10 @@ function getCtx() {
   return ctx;
 }
 
-// Light tap feel (Android browsers; iPhone does not support the Vibration API)
-function haptic(soft) {
-  try {
-    if (navigator.vibrate) navigator.vibrate(soft ? 6 : 9);
-  } catch {}
-}
-
 // kind: 'key' (normal) | 'soft' (d-pad, theme, toggles)
 export function playClick(kind = 'key') {
   if (!enabled) return;
-  const soft = kind === 'soft';
-  haptic(soft);
+    const soft = kind === 'soft';
 
   const c = getCtx();
   if (!c) return;
