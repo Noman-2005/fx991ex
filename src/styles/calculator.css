@@ -1370,3 +1370,12 @@ body,
 .ck {
   transition: none !important;
 }
+/* ---------- 18. Solid cursor while typing ---------- */
+/* No blinking while keys are being pressed; blinking resumes after a short pause */
+.typing .cursor {
+  animation: none;
+  opacity: 1;
+}
+.typing .cursor.block {
+  opacity: 0.6;
+}
