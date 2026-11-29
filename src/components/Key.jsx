@@ -1,4 +1,5 @@
 import { DPAD } from '../data/keys';
+import { playClick } from '../engine/clickSound';
 
 function renderLabel(txt) {
   if (!txt) return null;
@@ -20,23 +21,23 @@ function renderLabel(txt) {
   }
 
   if (txt === 'icon:ang') {
-  return (
-    <span className="ang-grp">
-      <span className="ang-box">
-        <span className="ang-left" />
-        <span className="ang-sym">∠</span>
-        <span className="ang-right" />
+    return (
+      <span className="ang-grp">
+        <span className="ang-box">
+          <span className="ang-left" />
+          <span className="ang-sym">∠</span>
+          <span className="ang-right" />
+        </span>
+        <span className="ang-arr">←</span>
       </span>
-      <span className="ang-arr">←</span>
-    </span>
-  );
-}
+    );
+  }
 
- if (txt === 'icon:imag') {
+  if (txt === 'icon:imag') {
     return <span className="imag-i">i</span>;
   }
 
- if (txt === 'icon:colon') {
+  if (txt === 'icon:colon') {
     return <span className="colon-lbl">:</span>;
   }
 
@@ -85,7 +86,13 @@ export default function Key({ k, onPress }) {
           gridRow: 'span 2',
         }}
       >
-        <svg viewBox="0 0 120 82" className="dpad-svg">
+        <svg
+          viewBox="0 0 120 82"
+          className="dpad-svg"
+          onPointerDown={(e) => {
+            if (e.target.closest('.d-btn')) playClick('soft');
+          }}
+        >
           <defs>
             {/* 3D Brushed Metallic Silver Surface */}
             <linearGradient id="metalTop" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -204,6 +211,7 @@ export default function Key({ k, onPress }) {
 
       <button
         className={`key ${k.cls}`}
+        onPointerDown={() => playClick()}
         onClick={() => onPress(k)}
       >
         {round ? '' : renderLabel(k.l)}

@@ -1,3 +1,8 @@
+/* =====================================================================
+   Casio fx-991EX ClassWiz — calculator.css
+   ===================================================================== */
+
+/* ---------- 1. Variables & base ---------- */
 :root {
   --lcd: #c9d1bd;
   --ink: #1a1f14;
@@ -8,6 +13,7 @@
   --blue: #1f4fc4;
 }
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -17,6 +23,23 @@ body {
   font-family: system-ui, sans-serif;
 }
 
+/* No bluish tap flash on any platform */
+html,
+body,
+.calc,
+.calc * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Calculator is not selectable text (scoped, so Desmos view keeps normal selection) */
+.calc,
+.calc * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- 2. Calculator body ---------- */
 .calc {
   width: min(390px, 100vw);
   padding: 16px 16px 24px;
@@ -24,15 +47,81 @@ body {
   border-radius: 28px 28px 44px 44px;
   background: linear-gradient(#262629, #131314);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  user-select: none;
 }
 .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
 .brand { font-size: 26px; font-weight: 800; letter-spacing: 2px; }
 .model { font-size: 13px; font-weight: 600; margin-top: 4px; }
 .wiz { color: var(--alpha); font-size: 13px; letter-spacing: 3px; margin-top: 2px; }
-.solar { width: 150px; height: 44px; border-radius: 4px; background: #3a3426; border: 2px solid #111; }
+/* Premium solar panel: 4 cells, glass sheen, light-sweep, wakes up on key press */
+.solar {
+  position: relative;
+  width: 150px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #08080a;
+  background:
+    /* glass top highlight */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 45%),
+    /* vertical cell dividers (4 cells) */
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(25% - 1px),
+      rgba(200, 212, 235, 0.3) calc(25% - 1px),
+      rgba(200, 212, 235, 0.3) 25%
+    ),
+    /* fine horizontal busbar texture */
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 5px,
+      rgba(200, 212, 235, 0.07) 5px,
+      rgba(200, 212, 235, 0.07) 6px
+    ),
+    /* deep photovoltaic base */
+    linear-gradient(135deg, #1a2744 0%, #0e1830 55%, #15213d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 2px #17171a;
+  transition: filter 0.25s ease;
+}
 
-/* LCD */
+/* Light sweep gliding across the glass */
+.solar::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 100%
+  );
+  transform: translateX(-200%) skewX(-20deg);
+  animation: solar-shine 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes solar-shine {
+  0%, 55% { transform: translateX(-200%) skewX(-20deg); }
+  100%    { transform: translateX(500%) skewX(-20deg); }
+}
+
+/* Panel "wakes up" while any key is pressed (neutral brightness, no blue glow) */
+.calc:has(.key:active) .solar {
+  filter: brightness(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solar::after { animation: none; opacity: 0; }
+}
+
+/* ---------- 3. LCD ---------- */
 .lcd {
   height: 170px;
   padding: 4px 10px 6px;
@@ -44,6 +133,10 @@ body {
   border: 6px solid #0c0c0d;
   border-radius: 8px;
   font-family: 'Courier New', monospace;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+  text-shadow: 0.4px 0.4px 0 rgba(26, 31, 20, 0.16);
+  image-rendering: pixelated;
+  transition: background-color 0.15s ease, filter 0.15s ease;
 }
 .lcd-flags {
   display: flex;
@@ -70,20 +163,20 @@ body {
   width: 0;
   height: 0;
   border-style: solid;
-  opacity: 0.14;
 }
-.lcd-flags .arr.on { opacity: 1; }
 .lcd-flags .arr.l { border-width: 3px 4.5px 3px 0; border-color: transparent currentColor transparent transparent; }
 .lcd-flags .arr.r { border-width: 3px 0 3px 4.5px; border-color: transparent transparent transparent currentColor; }
 .lcd-flags .arr.u { border-width: 0 3px 4.5px 3px; border-color: transparent transparent currentColor transparent; }
 .lcd-flags .arr.d { border-width: 4.5px 3px 0 3px; border-color: currentColor transparent transparent transparent; }
+
 .lcd-title { font-size: 11px; font-weight: 700; border-bottom: 1px solid rgba(0, 0, 0, 0.35); margin-bottom: 2px; }
 
 .lcd-expr {
   position: relative;
   font-size: 19px;
-  min-height: 38px;
+  min-height: 46px;
   padding-top: 8px;
+  padding-bottom: 10px; /* room for lowered "x=" boxes (d/dx, Σ) */
   flex-shrink: 0;
   white-space: nowrap;
   overflow-x: auto;
@@ -91,9 +184,20 @@ body {
   scrollbar-width: none;
 }
 .lcd-expr::-webkit-scrollbar { display: none; }
+.lcd.font-small .lcd-expr {
+  font-size: 16px;
+  min-height: 38px;
+  padding-bottom: 8px;
+}
+
 .cursor {
-  display: inline-block; width: 2px; height: 1em; background: currentColor;
-  vertical-align: -2px; animation: blink 1s steps(1) infinite;
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: currentColor;
+  vertical-align: -2px;
+  animation: blink 1s steps(1) infinite;
+  flex: none;
 }
 .cursor.block { width: 0.6em; opacity: 0.6; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -104,6 +208,7 @@ body {
 }
 .lcd-result.err { font-size: 18px; color: #7a1010; }
 .lcd-result.small { font-size: 13px; margin-top: 0; }
+.lcd-result.small-bot { font-size: 18px; min-height: 22px; }
 .lcd-extra { text-align: right; font-size: 13px; }
 
 .row {
@@ -115,8 +220,10 @@ body {
   text-overflow: ellipsis;
 }
 .row.sel { background: var(--ink); color: var(--lcd); }
+.row.big { font-size: 19px; line-height: 30px; }
+.lcd.font-small .row { font-size: 13px; line-height: 18px; }
 
-/* Key grids */
+/* ---------- 4. Keys ---------- */
 .grid { display: grid; margin-top: 14px; }
 .grid6 { grid-template-columns: repeat(6, 1fr); gap: 4px 8px; }
 .grid5 { grid-template-columns: repeat(5, 1fr); gap: 6px 10px; }
@@ -130,27 +237,71 @@ body {
 .al { color: var(--alpha); }
 
 .key {
+  position: relative;
   width: 100%;
   height: 34px;
   border: 0;
   border-radius: 8px;
-  background: var(--key);
+  background: linear-gradient(180deg, #3b3b40 0%, var(--key) 55%, #222225 100%);
   color: #f2f2f2;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 0 #000;
+  touch-action: manipulation;
+  outline: none;
+  box-shadow:
+    0 2px 0 #000,
+    0 4px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.12s ease,
+    filter 0.15s ease;
 }
-.key:active { transform: translateY(2px); box-shadow: none; }
 .grid5 .key { height: 42px; font-size: 20px; }
-.key.num { background: var(--num); color: #1d1d1d; }
-.key.blue { background: var(--blue); color: #fff; font-size: 18px; }
+.key.num {
+  background: linear-gradient(180deg, #fcfbf7 0%, var(--num) 60%, #d2d0c8 100%);
+  color: #1d1d1d;
+}
+.key.blue {
+  background: linear-gradient(180deg, #3d6ee3 0%, var(--blue) 60%, #173a96 100%);
+  color: #fff;
+  font-size: 18px;
+}
 .key.round {
   width: 32px; height: 32px; margin: 0 auto; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #f4f4f4, #7d7d7d);
+  background: radial-gradient(circle at 40% 30%, #ffffff, #c9c9c9 45%, #7a7a7a);
+  box-shadow:
+    0 2px 0 #000,
+    0 4px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.7);
 }
 
-/* 3D Hardware-Accurate ClassWiz D-pad */
+/* Hover only on devices that really hover (no sticky hover on phones) */
+@media (hover: hover) {
+  .key:hover { filter: brightness(1.09); }
+}
+
+/* Keyboard focus: neutral ring (never blue) */
+.key:focus-visible {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.55),
+    0 2px 0 #000;
+}
+
+/* Press feel: sink + slight shrink + soft inner shadow */
+.key:active {
+  transform: translateY(2px) scale(0.965);
+  filter: brightness(0.92);
+  box-shadow:
+    0 0 0 #000,
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  transition-duration: 0.04s;
+}
+
+/* ---------- 5. D-pad ---------- */
 .dpad {
   position: relative;
   place-self: center;
@@ -160,36 +311,41 @@ body {
   align-items: center;
   justify-content: center;
 }
-
 .dpad-svg {
   width: 100%;
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.85));
 }
-
 .dpad-svg .d-btn {
   cursor: pointer;
-  transition: transform 0.06s ease, filter 0.06s ease;
+  touch-action: manipulation;
+  outline: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.12s ease;
 }
-
-.dpad-svg .d-btn:hover {
-  filter: brightness(1.06);
-}
-
+.dpad-svg .d-btn:hover { filter: brightness(1.06); }
 .dpad-svg .d-btn:active {
-  transform: translateY(1.2px);
-  filter: brightness(0.9);
+  transform: translateY(1.2px) scale(0.97);
+  filter: brightness(0.88);
+  transition-duration: 0.04s;
 }
 
-/* ---------- Natural display (2D math) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .key,
+  .dpad-svg .d-btn { transition: none; }
+}
+
+/* ---------- 6. Natural display (2D math) ---------- */
 .line, .slot, .t-mix, .t-root, .t-fn, .t-int, .t-sum, .t-ddx, .rad, .idx, .sigma, .lo, .lims, .sub, .sup {
   display: inline-flex;
   align-items: center;
 }
 .slot { min-height: 1em; }
 .sm { font-size: 0.62em; }
-.slot.sm { font-size: 0.62em; }
 
 /* empty input box */
 .box {
@@ -209,7 +365,6 @@ body {
   width: 3px; height: auto;
   vertical-align: baseline;
 }
-.cursor { flex: none; }
 
 /* fraction: box over box */
 .t-frac {
@@ -244,11 +399,35 @@ body {
 .t-int > .slot { margin: 0 2px; }
 .t-sum .sigma { flex-direction: column; text-align: center; margin-right: 1px; }
 .t-sum .big { font-size: 1.6em; }
-.t-sum .lo { gap: 1px; }
+.t-sum .lo { gap: 1px; padding-bottom: 2px; }
 .t-ddx .bar { font-size: 1.5em; font-weight: 300; margin: 0 1px; }
+.t-ddx .sub { font-size: 0.85em; margin-bottom: -0.3em; } /* "x=" box: bigger + never clipped */
+.t-ddx .sub .sm,
+.t-ddx .sub .slot.sm { font-size: 0.78em; }
 .t-fn .bar { font-weight: 300; margin: 0 1px; }
 
-/* MODE menu: icon grid */
+/* ClassWiz scientific notation (×₁₀⁻¹⁹) */
+.sci-exp {
+  display: inline-flex;
+  align-items: baseline;
+  margin-left: 1px;
+}
+.sci-base {
+  font-size: 0.56em;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(0.14em);
+  letter-spacing: -0.3px;
+}
+.sci-pow {
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-0.55em);
+  margin-left: 0.5px;
+}
+
+/* ---------- 7. MODE menu & paged SETUP menu ---------- */
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -284,6 +463,14 @@ body {
 .menu-grid .cell.sel .num { background: var(--lcd); color: var(--ink); }
 .menu-label { font-size: 17px; line-height: 22px; margin-top: 4px; white-space: nowrap; }
 
+/* 2x2 Matrix / Vector selection grid */
+.menu-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 8px;
+  margin-top: 2px;
+}
+
 /* Paged SETUP menu with scrollbar */
 .paged-menu {
   display: flex;
@@ -315,9 +502,9 @@ body {
   border-radius: 1px;
 }
 
-/* ---------- Casio fx-991EX Natural Key Labels ---------- */
+/* ---------- 8. Key label icons ---------- */
 
-/* A-F Hexadecimal Keys */
+/* A–F hexadecimal keys */
 .hex-key {
   position: relative;
   display: inline-flex;
@@ -328,15 +515,12 @@ body {
   min-width: 15px;
   min-height: 12px;
 }
-
 .hex-ch {
   color: var(--alpha);
   font-size: inherit;
   font-weight: inherit;
   line-height: 1;
 }
-
-/* Corner Brackets */
 .hex-tl,
 .hex-br {
   position: absolute;
@@ -348,28 +532,16 @@ body {
   pointer-events: none;
   transform: translateY(-1px);
 }
+.hex-tl { left: 0;  border-width: 1.3px 0 0 1.3px; }
+.hex-br { right: 0; border-width: 1.3px 1.3px 0 0; }
 
-/* Left bracket */
-.hex-tl {
-  left: 0;
-  border-width: 1.3px 0 0 1.3px;
-}
-
-/* Right bracket */
-.hex-br {
-  right: 0;
-  border-width: 1.3px 1.3px 0 0;
-}
-
-/* ENG Top Label */
+/* ENG top label (∠ ←) */
 .ang-grp {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   line-height: 1;
 }
-
-/* ENG Angle Brackets */
 .ang-box {
   position: relative;
   display: inline-flex;
@@ -379,8 +551,6 @@ body {
   height: 12px;
   flex: none;
 }
-
-/* Purple Brackets */
 .ang-left,
 .ang-right {
   position: absolute;
@@ -391,26 +561,14 @@ body {
   border-style: solid;
   pointer-events: none;
 }
-
-.ang-left {
-  left: 0;
-  border-width: 1.3px 0 0 1.3px;
-}
-
-.ang-right {
-  right: 0;
-  border-width: 1.3px 1.3px 0 0;
-}
-
-/* Angle Symbol */
+.ang-left  { left: 0;  border-width: 1.3px 0 0 1.3px; }
+.ang-right { right: 0; border-width: 1.3px 1.3px 0 0; }
 .ang-sym {
   color: var(--shift);
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
 }
-
-/* Left Arrow */
 .ang-arr {
   color: var(--shift);
   font-size: 9px;
@@ -418,7 +576,7 @@ body {
   line-height: 1;
 }
 
-/* Imaginary Unit */
+/* Imaginary unit */
 .imag-i {
   font-family: Georgia, serif;
   font-style: italic;
@@ -428,59 +586,50 @@ body {
   line-height: 1;
 }
 
-/* Fraction & Mixed Fraction Key Icons */
+/* Fraction & mixed-fraction key icons */
 .frac-icon {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: 1.5px;
 }
-
 .frac-icon .fbar {
   width: 11px;
   height: 1.3px;
   background: currentColor;
 }
-
 .frac-icon.sm .fbar {
   width: 8px;
   height: 1px;
 }
-
 .fbox {
   width: 6.5px;
   height: 5.5px;
   box-sizing: border-box;
 }
-
 .frac-icon.sm .fbox {
   width: 5px;
   height: 4px;
 }
-
-.fbox.solid {
-  background: currentColor;
-}
-
+.fbox.solid { background: currentColor; }
 .fbox.hollow {
   border: 1.2px solid currentColor;
   background: transparent;
 }
-
 .mixed-icon {
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
-/* Base-N mode labels: DEC, HEX, BIN, OCT */
+/* Base-N labels: DEC, HEX, BIN, OCT */
 .base-lbl {
   color: #38b6ff;
   font-weight: 700;
   letter-spacing: 0.2px;
 }
 
-/* Bold, slightly inward-shifted colon (:) above integral key */
+/* Colon (:) above the integral key */
 .colon-lbl {
   display: inline-block;
   font-size: 13px;
@@ -490,52 +639,12 @@ body {
   transform: translateY(-1px);
 }
 
-/* Casio ClassWiz Full-Screen Error Layout (Math ERROR / Syntax ERROR) */
-.lcd-err-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex: 1;
-  padding: 2px 2px 4px;
-  font-family: 'Consolas', 'Courier New', monospace;
-  color: #161c18;
-}
-
-.lcd-err-screen .err-title {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  line-height: 1.15;
-}
-
-.lcd-err-screen .err-opts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: auto;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.lcd-err-screen .err-row {
-  display: flex;
-  align-items: center;
-}
-
-.lcd-err-screen .err-key {
-  display: inline-block;
-  width: 78px;
-  letter-spacing: -0.5px;
-}
-
-/* x^ (superscript box) key icon */
+/* x^□ key icon */
 .pow-key {
   display: inline-flex;
   align-items: flex-start;
   line-height: 1;
 }
-
 .pow-box {
   display: inline-block;
   width: 5.5px;
@@ -546,7 +655,44 @@ body {
   box-sizing: border-box;
 }
 
-/* Casio ClassWiz QR Code LCD Overlay */
+/* ---------- 9. Special LCD screens ---------- */
+
+/* Error screen (Math ERROR / Syntax ERROR) */
+.lcd-err-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  padding: 2px 2px 4px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  color: #161c18;
+}
+.lcd-err-screen .err-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  line-height: 1.15;
+}
+.lcd-err-screen .err-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.lcd-err-screen .err-row {
+  display: flex;
+  align-items: center;
+}
+.lcd-err-screen .err-key {
+  display: inline-block;
+  width: 78px;
+  letter-spacing: -0.5px;
+}
+
+/* QR code overlay */
 .lcd-qr {
   display: flex;
   align-items: center;
@@ -554,7 +700,6 @@ body {
   flex: 1;
   padding: 4px 6px 2px 2px;
 }
-
 .lcd-qr .qr-img {
   width: 112px;
   height: 112px;
@@ -562,7 +707,6 @@ body {
   border: 2px solid var(--ink);
   cursor: pointer;
 }
-
 .lcd-qr .qr-info {
   flex: 1;
   display: flex;
@@ -572,37 +716,109 @@ body {
   text-align: center;
   gap: 8px;
 }
-
 .lcd-qr .qr-title {
   font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.3px;
 }
-
 .lcd-qr .qr-hint {
   font-size: 11px;
   font-weight: 600;
   opacity: 0.8;
   line-height: 1.3;
 }
-/* Casio ClassWiz Power-Off & Shutdown Logo */
+
+/* Power-off logo */
 .lcd.lcd-off {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-
 .casio-logo {
   font-family: 'Arial Black', 'Impact', sans-serif;
   font-size: 40px;
   font-weight: 900;
   letter-spacing: 3px;
   color: var(--ink);
-  user-select: none;
 }
-/* ---------- Equation mode (fx-991EX style) ---------- */
-.row.big { font-size: 19px; line-height: 30px; }
 
+/* Contrast adjustment screen */
+.contrast-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 2px 6px 6px;
+}
+.contrast-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+.contrast-cols {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 8px 2px;
+}
+.contrast-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+/* Total hits screen */
+.hits-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 2px 4px 4px;
+}
+.hits-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.hits-sub {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.hits-val {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: right;
+  margin-top: auto;
+  letter-spacing: 0.5px;
+}
+
+/* Base-N header tag: [Dec] / [Hex] / [Bin] / [Oct] */
+.lcd-base-tag {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  margin-bottom: 1px;
+}
+
+/* MathI/MathO status icon */
+.math-io-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  background: transparent !important;
+  padding: 0 2px;
+}
+.math-io-icon {
+  width: 17px;
+  height: 11.5px;
+  display: block;
+}
+
+/* ---------- 10. Equation mode ---------- */
 .poly-head {
   font-size: 13px;
   padding: 2px 2px 1px;
@@ -631,6 +847,7 @@ body {
 
 .steps-head { font-size: 19px; line-height: 24px; min-height: 24px; padding: 6px 2px 0; }
 .steps-label { font-size: 19px; line-height: 24px; padding: 0 2px; }
+.steps-label.top { padding-top: 6px; }
 .step-val {
   position: relative;
   margin-top: auto;
@@ -649,7 +866,8 @@ body {
 .step-arr { position: absolute; bottom: 6px; font-size: 12px; }
 .step-arr.l { left: 0; }
 .step-arr.r { right: 0; }
-/* ---------- Simul Equation input ---------- */
+
+/* Simul equation input */
 .sim-body {
   display: flex;
   align-items: center;
@@ -668,8 +886,23 @@ body {
 .sim-row .poly-term { white-space: pre; }
 .sim-rhs { margin-left: auto; }
 .poly-cell.sim-cell { min-width: var(--cw); max-width: 10ch; }
-.steps-label.top { padding-top: 6px; }
-/* ---------- Matrix & Vector Grid UI (fx-991EX ClassWiz) ---------- */
+
+/* Ratio inline editor */
+.ratio-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 16px;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+.ratio-cell {
+  min-width: 5.5ch;
+  text-align: right;
+}
+
+/* ---------- 11. Matrix & Vector ---------- */
 .mv-box {
   display: flex;
   flex-direction: column;
@@ -717,11 +950,8 @@ body {
   white-space: nowrap;
   border-radius: 1px;
 }
-.mv-cell.sel {
-  background: var(--ink);
-  color: var(--lcd);
-}
-/* ---------- Statistics & Distribution Table UI (fx-991EX ClassWiz) ---------- */
+
+/* ---------- 12. Statistics & Distribution tables ---------- */
 .tbl-box {
   display: flex;
   flex-direction: column;
@@ -731,43 +961,47 @@ body {
 }
 .tbl-grid {
   display: grid;
-  border-top: 1px solid rgba(0, 0, 0, 0.35);
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid rgba(26, 31, 20, 0.45);
   font-size: 12px;
   line-height: 18px;
 }
-.tbl-row-wrap {
-  display: contents;
-}
+.tbl-row-wrap { display: contents; }
 .tbl-hdr {
   text-align: center;
   font-weight: 700;
   font-size: 11px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.35);
-  border-right: 1px solid rgba(0, 0, 0, 0.35);
+  border-bottom: 1.5px solid var(--ink);
+  border-right: 1px solid rgba(26, 31, 20, 0.55);
+  background: rgba(26, 31, 20, 0.06);
 }
 .tbl-idx {
   text-align: right;
   padding-right: 3px;
   font-size: 11px;
-  border-right: 1px solid rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
 }
 .tbl-cell {
   text-align: right;
   padding: 0 3px;
-  border-right: 1px solid rgba(0, 0, 0, 0.35);
+  font-weight: 600;
+  border-right: 1px solid rgba(26, 31, 20, 0.45);
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-height: 18px;
 }
-.tbl-cell.sel {
+.tbl-cell.sel,
+.mv-cell.sel {
   background: var(--ink);
   color: var(--lcd);
+  text-shadow: none;
+  font-weight: 700;
 }
-.lcd-result.small-bot {
-  font-size: 18px;
-  min-height: 22px;
-}
+
 .stat-res-grid {
   display: flex;
   flex-direction: column;
@@ -779,6 +1013,7 @@ body {
   display: flex;
   font-size: 13px;
   line-height: 18px;
+  border-bottom: 1px dotted rgba(26, 31, 20, 0.25);
 }
 .stat-rk {
   width: 68px;
@@ -802,68 +1037,8 @@ body {
   line-height: 1.25;
   padding-top: 2px;
 }
-/* ---------- Authentic fx-991EX ClassWiz High-Res LCD Polish ---------- */
-.lcd {
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
-  text-shadow: 0.4px 0.4px 0 rgba(26, 31, 20, 0.16);
-  image-rendering: pixelated;
-  transition: background-color 0.15s ease, filter 0.15s ease;
-}
-.lcd.contrast-light {
-  background: #d5ddca;
-  color: #343b2c;
-}
-.lcd.contrast-dark {
-  background: #b8c2aa;
-  color: #0d1109;
-}
-.lcd.font-small .lcd-expr {
-  font-size: 16px;
-  min-height: 30px;
-}
-.lcd.font-small .row {
-  font-size: 13px;
-  line-height: 18px;
-}
 
-/* Exact ClassWiz Table & Matrix/Vector Borders matching manual screenshots */
-.tbl-grid {
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1px solid rgba(26, 31, 20, 0.45);
-}
-.tbl-hdr {
-  border-bottom: 1.5px solid var(--ink);
-  border-right: 1px solid rgba(26, 31, 20, 0.55);
-  background: rgba(26, 31, 20, 0.06);
-}
-.tbl-idx {
-  border-right: 1.5px solid var(--ink);
-  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
-  font-weight: 700;
-}
-.tbl-cell {
-  border-right: 1px solid rgba(26, 31, 20, 0.45);
-  border-bottom: 1px dotted rgba(26, 31, 20, 0.35);
-  font-weight: 600;
-}
-.tbl-cell.sel,
-.mv-cell.sel {
-  background: var(--ink);
-  color: var(--lcd);
-  text-shadow: none;
-  font-weight: 700;
-}
-.stat-res-row {
-  border-bottom: 1px dotted rgba(26, 31, 20, 0.25);
-}
-/* 2x2 Matrix / Vector Selection Grid */
-.menu-grid2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 2px 8px;
-  margin-top: 2px;
-}
-/* Statistics Calculation Idle Screen (bottom-right 2-line label) */
+/* Statistics idle screen (bottom-right 2-line label) */
 .lcd-stat-idle {
   margin-top: auto;
   text-align: right;
@@ -871,125 +1046,4 @@ body {
   line-height: 1.25;
   font-weight: 600;
   padding-right: 2px;
-}
-/* Ratio Inline Equation Editor */
-.ratio-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: 16px;
-  margin-top: 14px;
-  padding: 0 2px;
-}
-
-.ratio-cell {
-  min-width: 5.5ch;
-  text-align: right;
-}
-/* Base-N Mode [Dec] / [Hex] / [Bin] / [Oct] Header Tag */
-.lcd-base-tag {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.5px;
-  margin-bottom: 1px;
-}
-/* ClassWiz Scientific Notation (×₁₀⁻¹⁹) */
-.sci-exp {
-  display: inline-flex;
-  align-items: baseline;
-  margin-left: 1px;
-}
-
-.sci-base {
-  font-size: 0.56em;
-  font-weight: 700;
-  line-height: 1;
-  transform: translateY(0.14em);
-  letter-spacing: -0.3px;
-}
-
-.sci-pow {
-  font-size: 0.62em;
-  font-weight: 600;
-  line-height: 1;
-  transform: translateY(-0.55em);
-  margin-left: 0.5px;
-}
-/* Contrast Adjustment Screen & Live LCD Contrast Filter */
-.lcd {
-  filter: contrast(calc(0.72 + (var(--lcd-contrast, 5) - 1) * 0.085))
-          brightness(calc(1.12 - (var(--lcd-contrast, 5) - 1) * 0.032));
-}
-
-.contrast-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-  padding: 2px 6px 6px;
-}
-
-.contrast-title {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.contrast-cols {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 8px 2px;
-}
-
-.contrast-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 16px;
-  line-height: 1.25;
-  font-weight: 600;
-}
-/* Total Hits Status Screen */
-.hits-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-  padding: 2px 4px 4px;
-}
-
-.hits-title {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.hits-sub {
-  font-size: 14px;
-  opacity: 0.85;
-  margin-top: 4px;
-}
-
-.hits-val {
-  font-size: 22px;
-  font-weight: 700;
-  text-align: right;
-  margin-top: auto;
-  letter-spacing: 0.5px;
-}
-/* Custom MathI/MathO (√▯✎) Status Icon */
-.math-io-flag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  background: transparent !important;
-  padding: 0 2px;
-}
-
-.math-io-icon {
-  width: 17px;
-  height: 11.5px;
-  display: block;
 }

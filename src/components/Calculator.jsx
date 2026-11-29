@@ -3,6 +3,7 @@ import { useCalculator } from '../hooks/useCalculator';
 import { TOP, SCI, PAD, ALL } from '../data/keys';
 import Display from './Display';
 import Key from './Key';
+import { playClick } from '../engine/clickSound';
 
 // Physical keyboard -> key id
 const KEYMAP = {
@@ -20,11 +21,13 @@ export default function Calculator({ onOpenDesmos }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === ',') {
         e.preventDefault();
+        playClick();
         press({ id: 'kb', m: 'ins:,' });
         return;
       }
       if (state.mode === 'base' && /^[a-f]$/i.test(e.key)) {
         e.preventDefault();
+        playClick();
         press({ id: 'kb', m: `ins:${e.key.toUpperCase()}` });
         return;
       }
@@ -32,6 +35,7 @@ export default function Calculator({ onOpenDesmos }) {
       const key = ALL.find((k) => k.id === id);
       if (key) {
         e.preventDefault();
+        playClick();
         press(key);
       }
     };
