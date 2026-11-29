@@ -978,3 +978,18 @@ body {
   margin-top: auto;
   letter-spacing: 0.5px;
 }
+/* Custom MathI/MathO (√▯✎) Status Icon */
+.math-io-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  background: transparent !important;
+  padding: 0 2px;
+}
+
+.math-io-icon {
+  width: 17px;
+  height: 11.5px;
+  display: block;
+}

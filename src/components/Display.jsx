@@ -781,7 +781,37 @@ export default function Display({ s, onOpenDesmos }) {
         <span className={s.alpha ? 'on' : ''}>A</span>
         <span className={s.vars.M !== 0 ? 'on' : ''}>M</span>
         <span className={s.storing ? 'on' : ''}>STO</span>
-        <span className={s.st.io === 'Math' ? 'on' : ''}>√▯✎</span>
+       <span className={`math-io-flag${s.st.io === 'Math' ? ' on' : ''}`}>
+  <svg viewBox="0 0 36 24" className="math-io-icon" aria-hidden="true">
+    {/* Radical sign (√) */}
+    <path
+      d="M2 12.5 L4.2 10.8 L7.5 20.5 L12.5 3.5 L25.5 3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Box with right-side gap for the pencil tip */}
+    <path
+      d="M23.5 11.2 L23.5 8 L14 8 L14 21.2 L23.5 21.2 L23.5 18.8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Pencil tip */}
+    <polygon points="19.5,18.2 21.2,14.2 23.6,16.6" fill="currentColor" />
+    {/* Pencil body */}
+    <polygon points="22.1,13.3 29.4,6 31.8,8.4 24.5,15.7" fill="currentColor" />
+    {/* Pencil eraser end */}
+    <path
+      d="M30.4 5 L31.6 3.8 C32.2 3.2 33.1 3.2 33.7 3.8 L34.2 4.3 C34.8 4.9 34.8 5.8 34.2 6.4 L33 7.6 Z"
+      fill="currentColor"
+    />
+  </svg>
+</span>
         <span className={s.mode !== 'base' && s.st.angle === 'DEG' ? 'on' : ''}>D</span>
         <span className={s.mode !== 'base' && s.st.angle === 'RAD' ? 'on' : ''}>R</span>
         <span className={s.mode !== 'base' && s.st.angle === 'GRA' ? 'on' : ''}>G</span>
