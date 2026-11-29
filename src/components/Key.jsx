@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { DPAD } from '../data/keys';
 import { playClick } from '../engine/clickSound';
 
@@ -76,7 +77,63 @@ function renderLabel(txt) {
   return txt;
 }
 
-export default function Key({ k, onPress }) {
+// ---------------------------------------------------------------------
+// Tap handling
+//
+// A key fires only on a real tap:
+//  - touch / pen: on pointerup, and only if the finger did not travel
+//    (a scroll ends in pointercancel or a long move -> no sound, no press)
+//  - mouse: instantly on pointerdown (nothing to scroll there)
+//  - keyboard / assistive tech: via click with detail === 0
+// ---------------------------------------------------------------------
+const MOVE_SLOP = 10; // px a finger may drift and still count as a tap
+const downs = new Map(); // pointerId -> start point (one entry per finger)
+
+// The decorative solar panel glows briefly on every press (no CSS :has())
+let litTimer = 0;
+let solarEl = null;
+function lightSolar() {
+  if (!solarEl || !solarEl.isConnected) solarEl = document.querySelector('.solar');
+  const el = solarEl;
+  if (!el) return;
+  el.classList.add('lit');
+  clearTimeout(litTimer);
+  litTimer = setTimeout(() => el.classList.remove('lit'), 140);
+}
+
+function tapProps(fire) {
+  return {
+    onPointerDown(e) {
+      if (e.pointerType === 'mouse') {
+        if (e.button === 0) fire();
+        return;
+      }
+      downs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    },
+    onPointerMove(e) {
+      const d = downs.get(e.pointerId);
+      if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > MOVE_SLOP) downs.delete(e.pointerId);
+    },
+    onPointerUp(e) {
+      if (downs.delete(e.pointerId)) fire();
+    },
+    onPointerCancel(e) {
+      downs.delete(e.pointerId);
+    },
+    onClick(e) {
+      if (e.detail === 0) fire();
+    },
+  };
+}
+
+function Key({ k, onPress }) {
+  const dpad = (d) =>
+    tapProps(() => {
+      playClick('soft');
+      onPress(d);
+      lightSolar();
+    });
+
   if (k.dpad) {
     return (
       <div
@@ -89,9 +146,6 @@ export default function Key({ k, onPress }) {
         <svg
           viewBox="0 0 120 82"
           className="dpad-svg"
-          onPointerDown={(e) => {
-            if (e.target.closest('.d-btn')) playClick('soft');
-          }}
         >
           <defs>
             {/* 3D Brushed Metallic Silver Surface */}
@@ -126,7 +180,7 @@ export default function Key({ k, onPress }) {
           <ellipse cx="60" cy="41" rx="57" ry="38" fill="#101012" stroke="#2c2c30" strokeWidth="1.2" />
 
           {/* UP Key (Curved Trapezoid Arc) */}
-          <g className="d-btn" onClick={() => onPress(DPAD.up)}>
+          <g className="d-btn" {...dpad(DPAD.up)}>
             <path
               d="M 27,13 C 45,3 75,3 93,13 L 78,26 C 67,20 53,20 42,26 Z"
               fill="url(#metalTop)"
@@ -138,7 +192,7 @@ export default function Key({ k, onPress }) {
           </g>
 
           {/* DOWN Key (Curved Trapezoid Arc) */}
-          <g className="d-btn" onClick={() => onPress(DPAD.down)}>
+          <g className="d-btn" {...dpad(DPAD.down)}>
             <path
               d="M 42,56 C 53,62 67,62 78,56 L 93,69 C 75,79 45,79 27,69 Z"
               fill="url(#metalSide)"
@@ -150,7 +204,7 @@ export default function Key({ k, onPress }) {
           </g>
 
           {/* LEFT Key (Curved Trapezoid Arc) */}
-          <g className="d-btn" onClick={() => onPress(DPAD.left)}>
+          <g className="d-btn" {...dpad(DPAD.left)}>
             <path
               d="M 21,17 C 5,30 5,52 21,65 L 36,52 C 29,45 29,37 36,30 Z"
               fill="url(#metalTop)"
@@ -162,7 +216,7 @@ export default function Key({ k, onPress }) {
           </g>
 
           {/* RIGHT Key (Curved Trapezoid Arc) */}
-          <g className="d-btn" onClick={() => onPress(DPAD.right)}>
+          <g className="d-btn" {...dpad(DPAD.right)}>
             <path
               d="M 99,17 L 84,30 C 91,37 91,45 84,52 L 99,65 C 115,52 115,30 99,17 Z"
               fill="url(#metalSide)"
@@ -210,9 +264,13 @@ export default function Key({ k, onPress }) {
       </div>
 
       <button
+        type="button"
         className={`key ${k.cls}`}
-        onPointerDown={() => playClick()}
-        onClick={() => onPress(k)}
+        {...tapProps(() => {
+          playClick();
+          onPress(k);
+          lightSolar();
+        })}
       >
         {round ? '' : renderLabel(k.l)}
       </button>
@@ -220,3 +278,6 @@ export default function Key({ k, onPress }) {
     </div>
   );
 }
+
+// Keys never change, so skip re-rendering all ~40 of them on every calculator update
+export default memo(Key);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import Expr, { ResultText } from './Expr';
 import ModeMenu, { menuWindow } from './ModeMenu';
@@ -713,7 +713,7 @@ function Overlay({ o, st, onOpenDesmos }) {
   );
 }
 
-export default function Display({ s, onOpenDesmos }) {
+function Display({ s, onOpenDesmos }) {
   if (s.power === 'off') {
     return <div className="lcd lcd-off" />;
   }
@@ -837,3 +837,6 @@ export default function Display({ s, onOpenDesmos }) {
     </div>
   );
 }
+
+// Re-render only when the calculator state really changes
+export default memo(Display);

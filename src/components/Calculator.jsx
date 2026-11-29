@@ -15,13 +15,22 @@ const KEYMAP = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
 };
 
-// Speaker: waves fade out and a slash draws in when muted (CSS-driven)
+// Speaker: a slash (with a gap cut around it) draws in when muted (CSS-driven)
 const SpeakerIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" />
-    <path className="wv" d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8" />
-    <path className="wv" d="M18.6 5.6a9 9 0 0 1 0 12.8" />
-    <path className="slash" d="M4 4l16 16" pathLength="1" />
+    <defs>
+      {/* the slash cuts a small gap out of the speaker, like the standard mute icon */}
+      <mask id="spk-cut" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28">
+        <rect x="-2" y="-2" width="28" height="28" fill="#fff" stroke="none" />
+        <path className="slash-cut" d="M4 4l16 16" pathLength="1" stroke="#000" strokeWidth="5.4" strokeLinecap="butt" />
+      </mask>
+    </defs>
+    <g mask="url(#spk-cut)">
+      <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" />
+      <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8" />
+      <path d="M18.6 5.6a9 9 0 0 1 0 12.8" />
+    </g>
+    <path className="slash" d="M4 4l16 16" pathLength="1" strokeWidth="2.3" strokeLinecap="butt" />
   </svg>
 );
 
@@ -50,9 +59,9 @@ export default function Calculator({ onOpenDesmos }) {
   const toggleSound = () => {
     const next = !soundOn;
     setSoundEnabled(next);
+    if (next) playClick('soft'); // confirmation tick when turning on (before React work)
     setSoundOn(next);
     setNote(next ? 'Sound on' : 'Sound off');
-    if (next) playClick('soft'); // confirmation tick when turning on
   };
 
   useEffect(() => {

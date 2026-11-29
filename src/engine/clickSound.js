@@ -18,7 +18,7 @@ function getCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    ctx = new AC({ latencyHint: 'interactive' });
     master = ctx.createGain();
     master.gain.value = 0.55;
     master.connect(ctx.destination);
@@ -80,10 +80,12 @@ export function playClick(kind = 'key') {
 
 // Mobile browsers only allow audio after a completed tap: unlock on the first one
 if (typeof window !== 'undefined') {
-  const events = ['pointerup', 'touchend', 'click', 'keydown'];
+  // pointerdown warms the context up before the first tap finishes, so the
+  // very first click is not delayed; listeners stay until audio is running
+  const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
   const unlock = () => {
-    getCtx();
-    events.forEach((e) => window.removeEventListener(e, unlock));
+    const c = getCtx();
+    if (!c || c.state === 'running') events.forEach((e) => window.removeEventListener(e, unlock));
   };
   events.forEach((e) => window.addEventListener(e, unlock, { passive: true }));
 }
